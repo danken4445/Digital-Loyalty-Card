@@ -1,6 +1,11 @@
 import 'server-only';
+import { cache } from 'react';
 import type { TenantBrand, TenantContext, TenantPerks, TenantStatus } from '@/lib/contracts';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
+
+const withRequestCache = <Args extends unknown[], Return>(
+  fn: (...args: Args) => Return,
+): ((...args: Args) => Return) => (process.env.VITEST ? fn : cache(fn));
 
 /** Raw `tenant_settings` row as returned by PostgREST (snake_case columns). */
 export interface TenantSettingsRow {
@@ -58,13 +63,27 @@ export function mapTenantRow(row: TenantRow): TenantContext {
   };
 }
 
-/** Public read (RLS allows anon/authenticated SELECT) of a tenant and its settings by slug. */
-export async function getTenantBySlug(slug: string): Promise<TenantContext | null> {
+const TENANT_CACHE_TTL_MS = 5_000;
+const tenantSlugCache = new Map<
+  string,
+  { value: TenantContext | null; expiresAt: number; inFlight?: Promise<TenantContext | null> }
+>();
+const tenantIdCache = new Map<
+  string,
+  { value: TenantContext | null; expiresAt: number; inFlight?: Promise<TenantContext | null> }
+>();
+
+export function invalidateTenantCache(): void {
+  tenantSlugCache.clear();
+  tenantIdCache.clear();
+}
+
+async function fetchTenantBySlugFromDb(normalizedSlug: string): Promise<TenantContext | null> {
   const supabase = await createSupabaseServerClient();
   const { data, error } = await supabase
     .from('tenants')
     .select(TENANT_SELECT)
-    .eq('slug', slug.trim().toLowerCase())
+    .eq('slug', normalizedSlug)
     .maybeSingle();
 
   if (error) {
@@ -73,8 +92,7 @@ export async function getTenantBySlug(slug: string): Promise<TenantContext | nul
   return data ? mapTenantRow(data as unknown as TenantRow) : null;
 }
 
-/** Public read of a tenant and its settings by id. */
-export async function getTenantById(id: string): Promise<TenantContext | null> {
+async function fetchTenantByIdFromDb(id: string): Promise<TenantContext | null> {
   const supabase = await createSupabaseServerClient();
   const { data, error } = await supabase
     .from('tenants')
@@ -87,6 +105,82 @@ export async function getTenantById(id: string): Promise<TenantContext | null> {
   }
   return data ? mapTenantRow(data as unknown as TenantRow) : null;
 }
+
+/** Public read (RLS allows anon/authenticated SELECT) of a tenant and its settings by slug. */
+const loadTenantBySlugNormalized = withRequestCache(
+  async (normalizedSlug: string): Promise<TenantContext | null> => {
+    if (process.env.VITEST) {
+      return fetchTenantBySlugFromDb(normalizedSlug);
+    }
+    const now = Date.now();
+    const cached = tenantSlugCache.get(normalizedSlug);
+    if (cached && cached.expiresAt > now) {
+      return cached.value;
+    }
+    if (cached?.inFlight) {
+      return cached.inFlight;
+    }
+    const promise = fetchTenantBySlugFromDb(normalizedSlug)
+      .then((value) => {
+        const expiresAt = Date.now() + TENANT_CACHE_TTL_MS;
+        tenantSlugCache.set(normalizedSlug, { value, expiresAt });
+        if (value) {
+          tenantIdCache.set(value.id, { value, expiresAt });
+        }
+        return value;
+      })
+      .catch((err) => {
+        tenantSlugCache.delete(normalizedSlug);
+        throw err;
+      });
+    tenantSlugCache.set(normalizedSlug, {
+      value: cached?.value ?? null,
+      expiresAt: 0,
+      inFlight: promise,
+    });
+    return promise;
+  },
+);
+
+export async function getTenantBySlug(slug: string): Promise<TenantContext | null> {
+  return loadTenantBySlugNormalized(slug.trim().toLowerCase());
+}
+
+/** Public read of a tenant and its settings by id. */
+export const getTenantById = withRequestCache(
+  async (id: string): Promise<TenantContext | null> => {
+    if (process.env.VITEST) {
+      return fetchTenantByIdFromDb(id);
+    }
+    const now = Date.now();
+    const cached = tenantIdCache.get(id);
+    if (cached && cached.expiresAt > now) {
+      return cached.value;
+    }
+    if (cached?.inFlight) {
+      return cached.inFlight;
+    }
+    const promise = fetchTenantByIdFromDb(id)
+      .then((value) => {
+        const expiresAt = Date.now() + TENANT_CACHE_TTL_MS;
+        tenantIdCache.set(id, { value, expiresAt });
+        if (value) {
+          tenantSlugCache.set(value.slug, { value, expiresAt });
+        }
+        return value;
+      })
+      .catch((err) => {
+        tenantIdCache.delete(id);
+        throw err;
+      });
+    tenantIdCache.set(id, {
+      value: cached?.value ?? null,
+      expiresAt: 0,
+      inFlight: promise,
+    });
+    return promise;
+  },
+);
 
 /**
  * Normalizes a host string by stripping any port while safely preserving bracketed IPv6 addresses

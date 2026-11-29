@@ -1,14 +1,19 @@
+import { cache } from 'react';
 import { createServerClient, type CookieOptions } from '@supabase/ssr';
 import { cookies } from 'next/headers';
 import type { User } from '@supabase/supabase-js';
 import type { Database } from '@/lib/supabase/database.types';
 import { getPublicEnv } from '@/lib/config';
+import { hasSupabaseAuthCookie } from '@/lib/supabase/middleware';
+
+const withRequestCache = <T extends (...args: never[]) => unknown>(fn: T): T =>
+  process.env.VITEST ? fn : cache(fn);
 
 /**
  * Creates a cookie-backed Supabase client for Server Components, Server Actions, and Route Handlers.
- * Uses Next.js 15 async `cookies()` API.
+ * Uses Next.js 15 async `cookies()` API and memoizes per RSC request render pass.
  */
-export async function createSupabaseServerClient() {
+export const createSupabaseServerClient = withRequestCache(async () => {
   const cookieStore = await cookies();
   const env = getPublicEnv();
 
@@ -33,13 +38,19 @@ export async function createSupabaseServerClient() {
       },
     },
   );
-}
+});
 
 /**
  * Authoritatively validates the current session against Supabase Auth via `auth.getUser()`.
  * NEVER use `getSession()` for server-side authorization decisions.
+ * Short-circuits when no Supabase auth cookie is present and memoizes per RSC render pass.
  */
-export async function getVerifiedUser(): Promise<User | null> {
+export const getVerifiedUser = withRequestCache(async (): Promise<User | null> => {
+  const cookieStore = await cookies();
+  if (!hasSupabaseAuthCookie(cookieStore.getAll())) {
+    return null;
+  }
+
   const supabase = await createSupabaseServerClient();
   const {
     data: { user },
@@ -51,4 +62,4 @@ export async function getVerifiedUser(): Promise<User | null> {
   }
 
   return user;
-}
+});

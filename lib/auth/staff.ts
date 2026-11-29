@@ -1,5 +1,6 @@
 import 'server-only';
 
+import { cache } from 'react';
 import { randomBytes } from 'node:crypto';
 import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
@@ -38,6 +39,30 @@ function isStaffRole(value: string): value is StaffRole {
   return (STAFF_ROLES as readonly string[]).includes(value);
 }
 
+const withRequestCache = <T extends (...args: never[]) => unknown>(fn: T): T =>
+  process.env.VITEST ? fn : cache(fn);
+
+function extractValidMemberships(
+  rows: MembershipRow[],
+): Array<{ membership: StaffMembership; displayName: string }> {
+  const entries: Array<{ membership: StaffMembership; displayName: string }> = [];
+  for (const row of rows) {
+    const tenant = Array.isArray(row.tenants) ? row.tenants[0] : row.tenants;
+    if (!tenant || tenant.status === 'closed' || !isStaffRole(row.role)) continue;
+    entries.push({
+      membership: {
+        tenantId: tenant.id,
+        tenantSlug: tenant.slug,
+        tenantName: tenant.name,
+        role: row.role,
+      },
+      displayName: row.display_name,
+    });
+  }
+  entries.sort((a, b) => a.membership.tenantName.localeCompare(b.membership.tenantName));
+  return entries;
+}
+
 /**
  * Authoritatively verifies whether the current request is authenticated as an active staff member.
  *
@@ -45,10 +70,11 @@ function isStaffRole(value: string): value is StaffRole {
  * 2. Rejects unauthenticated or anonymous sessions.
  * 3. Reads the caller's active public.tenant_members rows (joined to their non-closed shop) through
  *    the session client, so RLS only ever returns the caller's own memberships.
- * 4. The active shop is the STAFF_TENANT_COOKIE_NAME membership if still valid, else the first
+ * 4. If no active memberships exist yet and the user has an email, checks for pending invites once.
+ * 5. The active shop is the STAFF_TENANT_COOKIE_NAME membership if still valid, else the first
  *    membership by shop name. Role and display name come from that membership.
  */
-export async function requireStaffSession(): Promise<StaffAuthResult> {
+export const requireStaffSession = withRequestCache(async (): Promise<StaffAuthResult> => {
   const user = await getVerifiedUser();
   if (!user || user.is_anonymous) {
     return {
@@ -57,8 +83,24 @@ export async function requireStaffSession(): Promise<StaffAuthResult> {
     };
   }
 
-  // Auto-accept any pending invites for this verified staff/owner email
-  if (user.email) {
+  const supabase = await createSupabaseServerClient();
+  const { data, error } = await supabase
+    .from('tenant_members')
+    .select('tenant_id, role, display_name, tenants(id, slug, name, status)')
+    .eq('user_id', user.id)
+    .eq('active', true);
+
+  if (error || !data) {
+    return {
+      authorized: false,
+      reason: 'forbidden',
+    };
+  }
+
+  let entries = extractValidMemberships(data as unknown as MembershipRow[]);
+
+  // Only check pending invites if the user currently has no active memberships
+  if (entries.length === 0 && user.email) {
     try {
       const adminClient = createSupabaseAdminClient();
       const cleanEmail = user.email.toLowerCase().trim();
@@ -80,41 +122,19 @@ export async function requireStaffSession(): Promise<StaffAuthResult> {
               '',
           });
         }
+        const { data: refreshedData } = await supabase
+          .from('tenant_members')
+          .select('tenant_id, role, display_name, tenants(id, slug, name, status)')
+          .eq('user_id', user.id)
+          .eq('active', true);
+        if (refreshedData) {
+          entries = extractValidMemberships(refreshedData as unknown as MembershipRow[]);
+        }
       }
     } catch {
       // Best-effort auto-accept; do not fail request if invite accept check errors
     }
   }
-
-  const supabase = await createSupabaseServerClient();
-  const { data, error } = await supabase
-    .from('tenant_members')
-    .select('tenant_id, role, display_name, tenants(id, slug, name, status)')
-    .eq('user_id', user.id)
-    .eq('active', true);
-
-  if (error || !data) {
-    return {
-      authorized: false,
-      reason: 'forbidden',
-    };
-  }
-
-  const entries: Array<{ membership: StaffMembership; displayName: string }> = [];
-  for (const row of data as unknown as MembershipRow[]) {
-    const tenant = Array.isArray(row.tenants) ? row.tenants[0] : row.tenants;
-    if (!tenant || tenant.status === 'closed' || !isStaffRole(row.role)) continue;
-    entries.push({
-      membership: {
-        tenantId: tenant.id,
-        tenantSlug: tenant.slug,
-        tenantName: tenant.name,
-        role: row.role,
-      },
-      displayName: row.display_name,
-    });
-  }
-  entries.sort((a, b) => a.membership.tenantName.localeCompare(b.membership.tenantName));
 
   const first = entries[0];
   if (!first) {
@@ -142,7 +162,7 @@ export async function requireStaffSession(): Promise<StaffAuthResult> {
       memberships: entries.map((entry) => entry.membership),
     },
   };
-}
+});
 
 /**
  * Server Component page guard for /staff/* pages.
@@ -547,16 +567,20 @@ export async function getStaffTagsList(options?: { staff?: StaffMembership }): P
   const staff = options?.staff ?? (await enforceStaffPageAccess(ROUTES.staff.tags));
   const supabase = await createSupabaseServerClient();
 
-  const { data, error } = await supabase
+  const tagsPromise = supabase
     .from('tags')
     .select('id, label, active, created_at, deactivated_at, last_tap_counter, hardware_uid')
     .eq('tenant_id', staff.tenantId)
     .order('created_at', { ascending: false });
 
+  const [{ data, error }, aliasHost] = await Promise.all([
+    tagsPromise,
+    getTenantAliasHost(staff.tenantId),
+  ]);
+
   if (error) {
     throw new Error(`Failed to fetch tags list: ${error.message}`);
   }
 
-  const aliasHost = await getTenantAliasHost(staff.tenantId);
   return ((data ?? []) as TagRow[]).map((tag) => decorateTagWithUrls(tag, aliasHost));
 }

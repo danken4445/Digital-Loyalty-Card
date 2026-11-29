@@ -1,4 +1,5 @@
 import { redirect } from 'next/navigation';
+import CardRedirectPage from '@/app/card/page';
 import { ROUTES } from '@/lib/contracts';
 
 interface RootPageProps {
@@ -19,5 +20,5 @@ export default async function RootPage({ searchParams }: RootPageProps): Promise
     redirect(`${ROUTES.authCallback}?${query.toString()}`);
   }
 
-  redirect(ROUTES.card);
+  return CardRedirectPage({ searchParams });
 }

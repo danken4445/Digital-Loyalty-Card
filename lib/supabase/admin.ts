@@ -11,6 +11,9 @@ import type { Database } from '@/lib/supabase/database.types';
  * 3. Callers MUST always pass a user ID obtained from `getVerifiedUser()` (`supabase.auth.getUser()`),
  *    never an unverified ID supplied by the client.
  */
+let cachedAdminClient: ReturnType<typeof createClient<Database>> | null = null;
+let cachedAdminKey = '';
+
 export function createSupabaseAdminClient() {
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
@@ -19,11 +22,19 @@ export function createSupabaseAdminClient() {
     throw new Error('Missing NEXT_PUBLIC_SUPABASE_URL or SUPABASE_SERVICE_ROLE_KEY on the server.');
   }
 
-  return createClient<Database>(supabaseUrl, serviceRoleKey, {
+  const cacheKey = `${supabaseUrl}::${serviceRoleKey}`;
+  if (cachedAdminClient && cachedAdminKey === cacheKey) {
+    return cachedAdminClient;
+  }
+
+  cachedAdminClient = createClient<Database>(supabaseUrl, serviceRoleKey, {
     auth: {
       autoRefreshToken: false,
       persistSession: false,
       detectSessionInUrl: false,
     },
   });
+  cachedAdminKey = cacheKey;
+
+  return cachedAdminClient;
 }

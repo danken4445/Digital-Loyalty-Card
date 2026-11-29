@@ -54,7 +54,10 @@ interface ShopPageProps {
 
 export default async function ShopPage({ params, searchParams }: ShopPageProps) {
   const { slug } = await params;
-  const tenant = await getTenantBySlug(slug);
+  const [tenant, resolvedParams] = await Promise.all([
+    getTenantBySlug(slug),
+    searchParams,
+  ]);
   if (!tenant || tenant.status === 'closed') {
     notFound();
   }
@@ -77,7 +80,6 @@ export default async function ShopPage({ params, searchParams }: ShopPageProps) 
   const tagline =
     settings.brand.tagline ?? (tenant.id === TENANT_ONE_ID ? SHOP_CONFIG.tagline : undefined);
 
-  const resolvedParams = await searchParams;
   const rawResult = resolvedParams?.r ?? resolvedParams?.result;
   const rValue = Array.isArray(rawResult) ? rawResult[0] : rawResult;
   const validResult = typeof rValue === 'string' && isStampResultCode(rValue) ? rValue : null;
@@ -232,47 +234,35 @@ export default async function ShopPage({ params, searchParams }: ShopPageProps) 
       ? cardState.availableStamps
       : null;
 
-  let initialRedeemToken: IssuedRedeemToken | null = null;
-  if (progress.isRewardReady && !isExpired) {
-    try {
-      initialRedeemToken = await issueRedeemToken(cardState.customerId, tenant.id);
-    } catch {
-      initialRedeemToken = null;
-    }
-  }
+  const [initialRedeemToken, initialMilestoneToken, memberStampToken] = await Promise.all([
+    progress.isRewardReady && !isExpired
+      ? issueRedeemToken(cardState.customerId, tenant.id).catch(() => null)
+      : Promise.resolve<IssuedRedeemToken | null>(null),
+    cardState.milestoneReward?.isEligible && !isExpired
+      ? issueRedeemToken(cardState.customerId, tenant.id, {
+          kind: 'milestone-reward',
+          cycleIndex: cardState.milestoneReward.cycleIndex,
+        }).catch(() => null)
+      : Promise.resolve<IssuedRedeemToken | null>(null),
+    issueMemberStampToken(cardState.customerId, tenant.id).catch(() => null),
+  ]);
 
-  let initialMilestoneToken: IssuedRedeemToken | null = null;
-  if (cardState.milestoneReward?.isEligible && !isExpired) {
-    try {
-      initialMilestoneToken = await issueRedeemToken(cardState.customerId, tenant.id, {
-        kind: 'milestone-reward',
-        cycleIndex: cardState.milestoneReward.cycleIndex,
-      });
-    } catch {
-      initialMilestoneToken = null;
-    }
-  }
-
-  let offlineCardSnapshot: OfflineCardSnapshot | null = null;
-  try {
-    const memberStampToken = await issueMemberStampToken(cardState.customerId, tenant.id);
-    offlineCardSnapshot = {
-      customerId: cardState.customerId,
-      tenantId: tenant.id,
-      tenantSlug: tenant.slug,
-      tenantName: tenant.name,
-      displayName: cardState.displayName ?? null,
-      availableStamps: cardState.availableStamps,
-      rewardThreshold,
-      rewardLabel: settings.rewardLabel,
-      memberToken: memberStampToken.token,
-      displayCode: memberStampToken.displayCode,
-      qrSvg: memberStampToken.qrSvg,
-      updatedAtIso: new Date().toISOString(),
-    };
-  } catch {
-    offlineCardSnapshot = null;
-  }
+  const offlineCardSnapshot: OfflineCardSnapshot | null = memberStampToken
+    ? {
+        customerId: cardState.customerId,
+        tenantId: tenant.id,
+        tenantSlug: tenant.slug,
+        tenantName: tenant.name,
+        displayName: cardState.displayName ?? null,
+        availableStamps: cardState.availableStamps,
+        rewardThreshold,
+        rewardLabel: settings.rewardLabel,
+        memberToken: memberStampToken.token,
+        displayCode: memberStampToken.displayCode,
+        qrSvg: memberStampToken.qrSvg,
+        updatedAtIso: new Date().toISOString(),
+      }
+    : null;
 
   return (
     <main

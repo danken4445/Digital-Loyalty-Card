@@ -10,6 +10,7 @@ import { verifySameOriginRequest } from '@/lib/security/csrf';
 import { checkPublicEndpointRateLimit, getClientIp } from '@/lib/security/ratelimit';
 import { createSupabaseAdminClient } from '@/lib/supabase/admin';
 import type { Json } from '@/lib/supabase/database.types';
+import { invalidateTenantCache } from '@/lib/tenants/context';
 
 export const dynamic = 'force-dynamic';
 
@@ -241,6 +242,8 @@ export async function PATCH(
       { status: 403, headers: NO_STORE_HEADERS },
     );
   }
+
+  invalidateTenantCache();
 
   return NextResponse.json<ApiResponse<string>>(
     {

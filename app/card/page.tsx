@@ -44,7 +44,13 @@ export default async function CardRedirectPage({
 
   const requestHeaders = await headers();
   const host = requestHeaders.get('x-forwarded-host') ?? requestHeaders.get('host');
-  const aliasSlug = await getTenantSlugForHost(host);
+  const hostOnly = typeof host === 'string' ? host.toLowerCase().split(':')[0] : null;
+  const isPlatformDefaultDomain =
+    !hostOnly ||
+    hostOnly === 'localhost' ||
+    hostOnly === '127.0.0.1' ||
+    hostOnly.endsWith('.workers.dev');
+  const aliasSlug = isPlatformDefaultDomain ? null : await getTenantSlugForHost(host);
   if (aliasSlug) {
     redirect(withQuery(ROUTES.shop(aliasSlug), forwarded));
   }

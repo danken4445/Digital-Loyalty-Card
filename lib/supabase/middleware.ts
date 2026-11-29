@@ -2,6 +2,18 @@ import { createServerClient, type CookieOptions } from '@supabase/ssr';
 import { NextResponse, type NextRequest } from 'next/server';
 import { ROUTES } from '@/lib/contracts';
 
+export function hasSupabaseAuthCookie(
+  cookieList: ReadonlyArray<{ name: string }>,
+): boolean {
+  for (let i = 0; i < cookieList.length; i++) {
+    const name = cookieList[i]?.name ?? '';
+    if (name.startsWith('sb-') || name.includes('supabase-auth-token')) {
+      return true;
+    }
+  }
+  return false;
+}
+
 /**
  * Refreshes the user's Supabase Auth session cookie on incoming requests using `@supabase/ssr`.
  * Always calls `supabase.auth.getUser()` to revalidate the token with Supabase Auth.
@@ -15,6 +27,16 @@ export async function updateSession(request: NextRequest): Promise<NextResponse>
   const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
 
   if (!supabaseUrl || !supabaseAnonKey) {
+    return supabaseResponse;
+  }
+
+  const { pathname } = request.nextUrl;
+  const isProtectedStaffRoute =
+    pathname.startsWith(ROUTES.staff.root) && pathname !== ROUTES.staff.login;
+
+  // Fast path: on public / non-protected routes (including /staff/login, /start, /wallet, /s/*),
+  // if the browser sent no Supabase auth cookies at all, there is no session to refresh.
+  if (!isProtectedStaffRoute && !hasSupabaseAuthCookie(request.cookies.getAll())) {
     return supabaseResponse;
   }
 
@@ -42,11 +64,9 @@ export async function updateSession(request: NextRequest): Promise<NextResponse>
     data: { user },
   } = await supabase.auth.getUser();
 
-  const { pathname } = request.nextUrl;
-
   // First-layer protection for /staff/* routes (except /staff/login).
   // Individual staff pages, route handlers, and server actions ALSO enforce getVerifiedUser() + an active tenant_members row.
-  if (pathname.startsWith(ROUTES.staff.root) && pathname !== ROUTES.staff.login) {
+  if (isProtectedStaffRoute) {
     if (!user || user.is_anonymous) {
       const loginUrl = request.nextUrl.clone();
       loginUrl.pathname = ROUTES.staff.login;

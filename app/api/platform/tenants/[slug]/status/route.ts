@@ -6,6 +6,7 @@ import { verifySameOriginRequest } from '@/lib/security/csrf';
 import { checkPublicEndpointRateLimit, getClientIp } from '@/lib/security/ratelimit';
 import { createSupabaseAdminClient } from '@/lib/supabase/admin';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
+import { invalidateTenantCache } from '@/lib/tenants/context';
 
 export const dynamic = 'force-dynamic';
 
@@ -153,6 +154,7 @@ export async function POST(
     }
 
     if (rpcResult === 'updated') {
+      invalidateTenantCache();
       return NextResponse.json<ApiResponse<{ status: TenantStatus }>>(
         {
           ok: true,

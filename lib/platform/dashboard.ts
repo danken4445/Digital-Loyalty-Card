@@ -100,19 +100,87 @@ export async function getPlatformDashboardOverviewDirect(
   const sevenDaysAgo = new Date(now.getTime() - 7 * 86400000);
   const thirtyDaysAgo = new Date(now.getTime() - 30 * 86400000);
 
-  const stampsThisMonth = stamps.filter((s) => new Date(s.created_at) >= startOfThisMonth);
-  const stampsLastMonth = stamps.filter((s) => {
-    const d = new Date(s.created_at);
-    return d >= startOfLastMonth && d <= endOfLastMonth;
-  });
+  const startOfThisMonthMs = startOfThisMonth.getTime();
+  const startOfLastMonthMs = startOfLastMonth.getTime();
+  const endOfLastMonthMs = endOfLastMonth.getTime();
+  const sevenDaysAgoMs = sevenDaysAgo.getTime();
+  const thirtyDaysAgoMs = thirtyDaysAgo.getTime();
 
-  const activeCust30d = new Set(
-    stamps.filter((s) => new Date(s.created_at) >= thirtyDaysAgo).map((s) => s.customer_id),
-  ).size;
+  let stampsThisMonthCount = 0;
+  let stampsLastMonthCount = 0;
+  const activeCust30dSet = new Set<string>();
+
+  const stamps7dByTenant = new Map<string, number>();
+  const activeMonthCustByTenant = new Map<string, Set<string>>();
+  const lastStampAtByTenant = new Map<string, { iso: string; ms: number }>();
+
+  for (const s of stamps) {
+    const ms = Date.parse(s.created_at);
+    if (ms >= startOfThisMonthMs) {
+      stampsThisMonthCount++;
+      let custSet = activeMonthCustByTenant.get(s.tenant_id);
+      if (!custSet) {
+        custSet = new Set<string>();
+        activeMonthCustByTenant.set(s.tenant_id, custSet);
+      }
+      custSet.add(s.customer_id);
+    } else if (ms >= startOfLastMonthMs && ms <= endOfLastMonthMs) {
+      stampsLastMonthCount++;
+    }
+    if (ms >= thirtyDaysAgoMs) {
+      activeCust30dSet.add(s.customer_id);
+    }
+    if (ms >= sevenDaysAgoMs) {
+      stamps7dByTenant.set(s.tenant_id, (stamps7dByTenant.get(s.tenant_id) ?? 0) + 1);
+    }
+    const prevLast = lastStampAtByTenant.get(s.tenant_id);
+    if (!prevLast || ms > prevLast.ms) {
+      lastStampAtByTenant.set(s.tenant_id, { iso: s.created_at, ms });
+    }
+  }
+
+  const cardsCountByTenant = new Map<string, number>();
+  for (const c of cards) {
+    cardsCountByTenant.set(c.tenant_id, (cardsCountByTenant.get(c.tenant_id) ?? 0) + 1);
+  }
+
+  const activeLocationsCountByTenant = new Map<string, number>();
+  for (const l of locations) {
+    if (l.active) {
+      activeLocationsCountByTenant.set(
+        l.tenant_id,
+        (activeLocationsCountByTenant.get(l.tenant_id) ?? 0) + 1,
+      );
+    }
+  }
+
+  const activeTagsCountByTenant = new Map<string, number>();
+  for (const tg of tags) {
+    if (tg.active) {
+      activeTagsCountByTenant.set(
+        tg.tenant_id,
+        (activeTagsCountByTenant.get(tg.tenant_id) ?? 0) + 1,
+      );
+    }
+  }
+
+  const latestInvoiceByTenant = new Map<string, TenantInvoice>();
+  for (const inv of invoices) {
+    if (!latestInvoiceByTenant.has(inv.tenantId)) {
+      latestInvoiceByTenant.set(inv.tenantId, inv);
+    }
+  }
+
+  const activeCust30d = activeCust30dSet.size;
   const totalCards = cards.length;
   const utilizationRatePct = totalCards > 0 ? Math.round((activeCust30d / totalCards) * 1000) / 10 : 0;
 
-  const redemptionsThisMonth = redemptions.filter((r) => new Date(r.created_at) >= startOfThisMonth).length;
+  let redemptionsThisMonth = 0;
+  for (const r of redemptions) {
+    if (Date.parse(r.created_at) >= startOfThisMonthMs) {
+      redemptionsThisMonth++;
+    }
+  }
 
   const planMap = new Map(plans.map((p) => [p.code, p]));
   const defaultPlan = planMap.get('pay-as-you-go') || plans[0];
@@ -132,19 +200,10 @@ export async function getPlatformDashboardOverviewDirect(
     const industry: TenantIndustry = inferIndustry(t.name, t.slug);
     industries[industry] = (industries[industry] || 0) + 1;
 
-    const tCards = cards.filter((c) => c.tenant_id === t.id);
-    const tStamps = stamps.filter((st) => st.tenant_id === t.id);
-    const tStamps7d = tStamps.filter((st) => new Date(st.created_at) >= sevenDaysAgo);
-    const tStampsMonth = tStamps.filter((st) => new Date(st.created_at) >= startOfThisMonth);
-    const activeThisMonth = new Set(tStampsMonth.map((st) => st.customer_id)).size;
-
-    let lastStampAt: string | null = null;
-    if (tStamps.length > 0) {
-      const sorted = [...tStamps].sort(
-        (a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime(),
-      );
-      lastStampAt = sorted[0]?.created_at ?? null;
-    }
+    const tCardsCount = cardsCountByTenant.get(t.id) ?? 0;
+    const tStamps7dCount = stamps7dByTenant.get(t.id) ?? 0;
+    const activeThisMonth = activeMonthCustByTenant.get(t.id)?.size ?? 0;
+    const lastStampAt = lastStampAtByTenant.get(t.id)?.iso ?? null;
 
     // bill estimation
     let bill = 0;
@@ -180,17 +239,16 @@ export async function getPlatformDashboardOverviewDirect(
     if (s?.brand?.socialRewardEnabled || s?.perks?.instagram_follow_upsize) {
       activeFlags.push('Social Follow Perk');
     }
-    const locs = locations.filter((l) => l.tenant_id === t.id && l.active);
-    if (locs.length > 1) activeFlags.push(`Multi-Location (${locs.length})`);
-    const tTags = tags.filter((tg) => tg.tenant_id === t.id && tg.active);
-    if (tTags.length > 0) activeFlags.push(`NFC Physical Tags (${tTags.length})`);
-    if (tCards.length > 0) activeFlags.push(`Active Customer Cards (${tCards.length})`);
+    const locsCount = activeLocationsCountByTenant.get(t.id) ?? 0;
+    if (locsCount > 1) activeFlags.push(`Multi-Location (${locsCount})`);
+    const tTagsCount = activeTagsCountByTenant.get(t.id) ?? 0;
+    if (tTagsCount > 0) activeFlags.push(`NFC Physical Tags (${tTagsCount})`);
+    if (tCardsCount > 0) activeFlags.push(`Active Customer Cards (${tCardsCount})`);
     if (s?.daily_cap) activeFlags.push('Daily Throttle Shield');
     activeFlags.push('Audit Telemetry');
 
     // Latest invoice for this tenant
-    const tenantInvoices = invoices.filter((inv) => inv.tenantId === t.id);
-    const latestInvoice = tenantInvoices[0] ?? null;
+    const latestInvoice = latestInvoiceByTenant.get(t.id) ?? null;
 
     let billingBadge: PlatformTenantRowEnriched['billingBadge'] = 'current';
     if (t.status === 'trial') {
@@ -217,9 +275,9 @@ export async function getPlatformDashboardOverviewDirect(
       billingDueDay: dueDay,
       planCode,
       planName: plan?.name || 'Pay as you go',
-      totalCards: tCards.length,
+      totalCards: tCardsCount,
       activeCustomersThisMonth: activeThisMonth,
-      stamps7d: tStamps7d.length,
+      stamps7d: tStamps7dCount,
       lastStampAt,
       estimatedBillCentavos: bill,
       capabilitiesCount: activeFlags.length,
@@ -254,11 +312,11 @@ export async function getPlatformDashboardOverviewDirect(
     totalCards,
     activeCustomers30d: activeCust30d,
     utilizationRatePct,
-    monthlyStamps: stampsThisMonth.length,
-    lastMonthStamps: stampsLastMonth.length,
+    monthlyStamps: stampsThisMonthCount,
+    lastMonthStamps: stampsLastMonthCount,
     stampsMoMDeltaPct:
-      stampsLastMonth.length > 0
-        ? Math.round(((stampsThisMonth.length - stampsLastMonth.length) / stampsLastMonth.length) * 100)
+      stampsLastMonthCount > 0
+        ? Math.round(((stampsThisMonthCount - stampsLastMonthCount) / stampsLastMonthCount) * 100)
         : 0,
     monthlyRedemptions: redemptionsThisMonth,
     monthlyRevenueCentavos: totalRevenueCentavos,

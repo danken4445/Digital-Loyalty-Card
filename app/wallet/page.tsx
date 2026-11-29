@@ -27,8 +27,7 @@ export default async function WalletPage({ searchParams }: WalletPageProps) {
   const validResult = typeof rValue === 'string' && isStampResultCode(rValue) ? rValue : null;
   const isDeletedParam = resolvedParams?.deleted === '1';
 
-  const user = await getVerifiedUser();
-  const cards = await listWalletCards();
+  const [user, cards] = await Promise.all([getVerifiedUser(), listWalletCards()]);
 
   if (cards === null) {
     return (

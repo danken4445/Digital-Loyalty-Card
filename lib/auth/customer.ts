@@ -58,15 +58,18 @@ export async function getCustomerCardState(
     return null;
   }
 
-  await ensureCustomerRecord(user.id);
-
   const supabase = await createSupabaseServerClient();
-  const { data: card, error: cardError } = await supabase
+  const cardPromise = supabase
     .from('customer_cards')
     .select('added_at')
     .eq('tenant_id', tenant.id)
     .eq('customer_id', user.id)
     .maybeSingle<CustomerCardRow>();
+
+  const [, { data: card, error: cardError }] = await Promise.all([
+    ensureCustomerRecord(user.id),
+    cardPromise,
+  ]);
 
   if (cardError) {
     throw new Error(`Failed to query customer card for user "${user.id}": ${cardError.message}`);
@@ -75,24 +78,29 @@ export async function getCustomerCardState(
     return 'no-card';
   }
 
-  const { data: balance, error: balanceError } = await supabase
+  const balancePromise = supabase
     .from('card_balances')
     .select('tenant_id, total_stamps, stamps_redeemed, available_stamps, last_stamped_at')
     .eq('tenant_id', tenant.id)
     .eq('customer_id', user.id)
     .maybeSingle<CardBalanceRow>();
 
-  if (balanceError) {
-    throw new Error(`Failed to query customer balance for user "${user.id}": ${balanceError.message}`);
-  }
-
-  const { data: upsizeClaim, error: perkError } = await supabase
+  const perkPromise = supabase
     .from('perk_claims')
     .select('id')
     .eq('tenant_id', tenant.id)
     .eq('customer_id', user.id)
     .eq('perk', 'instagram_follow_upsize')
     .maybeSingle();
+
+  const [
+    { data: balance, error: balanceError },
+    { data: upsizeClaim, error: perkError },
+  ] = await Promise.all([balancePromise, perkPromise]);
+
+  if (balanceError) {
+    throw new Error(`Failed to query customer balance for user "${user.id}": ${balanceError.message}`);
+  }
 
   // A perk lookup failure must not take down the stamp card; the perk is hidden instead
   if (perkError) {
@@ -104,10 +112,18 @@ export async function getCustomerCardState(
   }
 
   const totalStamps = balance?.total_stamps ?? 0;
-  const cardsCompleted = calculateCardsCompleted(totalStamps, tenant.settings.rewardThreshold);
+  const rewardThreshold = tenant.settings.rewardThreshold;
+  const cardsCompleted = calculateCardsCompleted(totalStamps, rewardThreshold);
 
   let milestoneClaimed = false;
-  if (tenant.settings.milestoneStep) {
+  const milestoneStep = tenant.settings.milestoneStep;
+  const currentCycleStamps = rewardThreshold > 0 ? totalStamps % rewardThreshold : 0;
+  if (
+    milestoneStep &&
+    milestoneStep > 0 &&
+    milestoneStep < rewardThreshold &&
+    currentCycleStamps >= milestoneStep
+  ) {
     const { data: milestoneClaim, error: milestoneError } = await supabase
       .from('milestone_claims')
       .select('id')
@@ -184,19 +200,24 @@ export async function listWalletCards(): Promise<WalletCardSummary[] | null> {
   }
 
   const supabase = await createSupabaseServerClient();
-  const { data: cards, error: cardsError } = await supabase
+  const cardsPromise = supabase
     .from('customer_cards')
     .select('tenant_id, added_at, tenants(id, slug, name, status, tenant_settings(reward_threshold, reward_label, brand))')
     .eq('customer_id', user.id);
 
-  if (cardsError) {
-    throw new Error(`Failed to list wallet cards for user "${user.id}": ${cardsError.message}`);
-  }
-
-  const { data: balances, error: balancesError } = await supabase
+  const balancesPromise = supabase
     .from('card_balances')
     .select('tenant_id, total_stamps, available_stamps, last_stamped_at')
     .eq('customer_id', user.id);
+
+  const [
+    { data: cards, error: cardsError },
+    { data: balances, error: balancesError },
+  ] = await Promise.all([cardsPromise, balancesPromise]);
+
+  if (cardsError) {
+    throw new Error(`Failed to list wallet cards for user "${user.id}": ${cardsError.message}`);
+  }
 
   if (balancesError) {
     throw new Error(`Failed to list card balances for user "${user.id}": ${balancesError.message}`);
