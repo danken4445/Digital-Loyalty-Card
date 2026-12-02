@@ -24,6 +24,9 @@ export interface ConsoleTagsManagerProps {
 }
 
 const SHOW_DEV_LINKS = process.env.NODE_ENV !== 'production';
+const TAP_LINK_TEMPLATE = `${(
+  process.env.NEXT_PUBLIC_SITE_URL || 'https://digital-loyalty-card.danken4445.workers.dev'
+).replace(/\/+$/, '')}/t/{TAG_ID}?c=000000`;
 
 /** The three things an owner actually does with a blank NFC card. */
 export function TapCardSteps() {
@@ -431,7 +434,7 @@ export function ConsoleTagsManager({
               </p>
               <button
                 type="button"
-                onClick={() => handleCopy('https://plug.coffee/t/{TAG_ID}?c=000000', 'template-copy')}
+                onClick={() => handleCopy(TAP_LINK_TEMPLATE, 'template-copy')}
                 className="mt-2 inline-flex min-h-10 items-center rounded-full border border-neutral-600 px-4 text-sm text-white hover:border-white"
               >
                 {copiedKey === 'template-copy' ? 'Copied ✓' : 'Copy link template'}

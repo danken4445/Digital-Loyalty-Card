@@ -652,10 +652,9 @@ describe('Phase 12 final fixes', () => {
     deactivated_at: null,
   };
 
-  it('tag_url_uses_alias_host_when_the_shop_has_one', () => {
+  it('tag_url_defaults_to_site_url_even_when_alias_host_is_passed', () => {
     const decorated = decorateTagWithUrls(TAG, 'card.beanthere.example');
-    expect(decorated.productionTapUrl).toBe('https://card.beanthere.example/t/tcp_tag_abc');
-    // local URL is never an alias
+    expect(decorated.productionTapUrl).toBe('http://localhost:3000/t/tcp_tag_abc');
     expect(decorated.localTapUrl).toBe('http://localhost:3000/t/tcp_tag_abc');
   });
 
@@ -676,7 +675,7 @@ describe('Phase 12 final fixes', () => {
     await expect(getTenantAliasHost(SHOP_B_ID)).resolves.toBeNull();
   });
 
-  it('tags_post_returns_alias_url_for_a_shop_with_alias', async () => {
+  it('tags_post_defaults_to_site_url_even_for_a_shop_with_alias', async () => {
     useStaff('manager');
     tableResults['tenant_domains'] = { data: { host: 'card.beanthere.example' }, error: null };
     mockAdminClient.rpc.mockResolvedValue({ data: 'created', error: null });
@@ -689,7 +688,7 @@ describe('Phase 12 final fixes', () => {
     );
     expect(res.status).toBe(200);
     const json = await res.json();
-    expect(json.data.tag.productionTapUrl).toBe('https://card.beanthere.example/t/tcp_tag_x');
+    expect(json.data.tag.productionTapUrl).toBe('http://localhost:3000/t/tcp_tag_x');
   });
 
   it.each([null, 'weird-result', 42])(

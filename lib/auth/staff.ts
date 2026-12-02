@@ -247,11 +247,11 @@ export async function getTenantAliasHost(tenantId: string): Promise<string | nul
 
 /**
  * Decorates a TagRow with the exact URLs to write into NFC Tools / NXP TagWriter.
- * Tags are shop-neutral URLs because SQL resolves the shop from the tag. The production URL uses the
- * shop's own alias host (tenant_domains) when it has one, otherwise NEXT_PUBLIC_SITE_URL (the
- * platform's public origin). The local URL always uses NEXT_PUBLIC_SITE_URL.
+ * Tags are shop-neutral URLs because SQL resolves the shop from the tag.
+ * All clients currently default to NEXT_PUBLIC_SITE_URL (custom tenant_domains aliases
+ * are bypassed until custom domains are live).
  */
-export function decorateTagWithUrls(tag: TagRow, aliasHost?: string | null): TagWithUrls {
+export function decorateTagWithUrls(tag: TagRow, _aliasHost?: string | null): TagWithUrls {
   const encodedId = encodeURIComponent(tag.id);
   const configuredSiteUrl = (process.env.NEXT_PUBLIC_SITE_URL ?? 'http://localhost:3000').replace(
     /\/+$/,
@@ -260,9 +260,7 @@ export function decorateTagWithUrls(tag: TagRow, aliasHost?: string | null): Tag
 
   return {
     ...tag,
-    productionTapUrl: aliasHost
-      ? `https://${aliasHost}/t/${encodedId}`
-      : `${configuredSiteUrl}/t/${encodedId}`,
+    productionTapUrl: `${configuredSiteUrl}/t/${encodedId}`,
     localTapUrl: `${configuredSiteUrl}/t/${encodedId}`,
   };
 }
