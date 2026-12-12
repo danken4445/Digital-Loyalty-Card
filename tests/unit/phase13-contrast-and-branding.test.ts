@@ -7,7 +7,6 @@ import {
   DEFAULT_ACCENT_COLOR,
   DEFAULT_SURFACE_DARK,
   DEFAULT_BORDER_DARK,
-  DEFAULT_LOGO_URL,
 } from '@/lib/brand/contrast';
 import { formatDateTimeInZone, formatterCache } from '@/lib/rules/display';
 import type { TenantBrand } from '@/lib/contracts';
@@ -73,7 +72,7 @@ describe('lib/brand/contrast', () => {
         subtextColor: '#A1A1AA',
         surfaceBg: '#141414',
         cardBorder: '#262626',
-        logoUrl: DEFAULT_LOGO_URL,
+        logoUrl: null,
         cardArtUrl: null,
         tagline: null,
         stampIcon: 'cup',
@@ -100,7 +99,7 @@ describe('lib/brand/contrast', () => {
       expect(fromNull.accentColor).toBe(DEFAULT_ACCENT_COLOR);
       expect(fromNull.surfaceBg).toBe(DEFAULT_SURFACE_DARK);
       expect(fromNull.cardBorder).toBe(DEFAULT_BORDER_DARK);
-      expect(fromNull.logoUrl).toBe(DEFAULT_LOGO_URL);
+      expect(fromNull.logoUrl).toBeNull();
       expect(fromNull.passesAA).toBe(true);
 
       const fromUndefined = resolveCardTheme(undefined as unknown as TenantBrand);

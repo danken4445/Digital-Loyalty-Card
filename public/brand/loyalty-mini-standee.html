@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>The Caffeine Plug — Minimalist NFC Tap Mini Standee</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Archivo:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=block" rel="stylesheet">
+<style>
+:root {
+  --ink: #0D0D0D;
+  --surface: #161616;
+  --paper: #F4F1EA;
+  --muted: #9A9893;
+  --line: #2B2B2B;
+  --acc: #FFD100; /* Live Wire Yellow — on Ink only, <=10% area */
+  --f-head: 'Anton', 'Bebas Neue', Impact, sans-serif;
+  --f-body: 'Archivo', 'Helvetica Neue', Arial, sans-serif;
+  --f-mono: 'JetBrains Mono', Consolas, monospace;
+}
+* {
+  box-sizing: border-box;
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+html, body {
+  margin: 0;
+  padding: 0;
+  width: 1200px;
+  height: 1800px;
+  background: var(--ink);
+  overflow: hidden;
+}
+.artboard {
+  position: relative;
+  width: 1200px;
+  height: 1800px;
+  background: var(--ink);
+  color: var(--paper);
+  font-family: var(--f-body);
+  padding: 88px 96px 80px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  align-items: center;
+  text-align: center;
+}
+/* Subtle single-pixel outer inset frame */
+.frame-border {
+  position: absolute;
+  inset: 36px;
+  border: 2px solid var(--line);
+  pointer-events: none;
+}
+@media print {
+  @page {
+    size: 4in 6in;
+    margin: 0;
+  }
+}
+</style>
+</head>
+<body>
+
+<div class="artboard" id="tcp-mini-standee-loyalty-tap">
+  <div class="frame-border"></div>
+
+  <!-- 1. TOP BRAND HEADER -->
+  <header style="width:100%;display:flex;flex-direction:column;align-items:center;gap:22px;">
+    <div style="display:inline-flex;align-items:center;gap:18px;">
+      <img src="sticker_inverted.png" alt="The Caffeine Plug Logo" style="width:78px;height:78px;filter:invert(1);mix-blend-mode:screen;flex-shrink:0;">
+      <span style="font-family:var(--f-mono);font-weight:700;font-size:24px;letter-spacing:.26em;color:var(--paper);">
+        THE CAFFEINE PLUG
+      </span>
+    </div>
+    <div style="width:100%;height:1px;background:var(--line);"></div>
+  </header>
+
+  <!-- 2. HERO HEADLINE -->
+  <section style="display:flex;flex-direction:column;align-items:center;gap:20px;z-index:2;">
+    <div style="font-family:var(--f-mono);font-weight:700;font-size:19px;letter-spacing:.22em;color:var(--muted);">
+      DIGITAL LOYALTY CARD &nbsp;●&nbsp; NO APP NEEDED
+    </div>
+    <h1 style="margin:0;font-family:var(--f-head);font-size:132px;line-height:.92;letter-spacing:.015em;text-transform:uppercase;color:var(--paper);font-weight:400;">
+      TAP FOR YOUR<br><span style="color:var(--acc);">LOYALTY CARD</span>
+    </h1>
+    <p style="margin:0;font-family:var(--f-body);font-weight:500;font-size:28px;color:var(--muted);letter-spacing:.02em;">
+      Collect 10 stamps &amp; get <span style="color:var(--paper);font-weight:700;">1 free iced drink</span> on the plug.
+    </p>
+  </section>
+
+  <!-- 3. MINIMALIST NFC TAP TARGET ZONE -->
+  <section style="display:flex;flex-direction:column;align-items:center;gap:28px;z-index:2;">
+    <div style="position:relative;width:410px;height:410px;border-radius:50%;border:2px dashed rgba(244,241,234,0.28);display:flex;align-items:center;justify-content:center;">
+      <div style="width:348px;height:348px;border-radius:50%;background:var(--surface);border:3px solid var(--paper);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;">
+        <!-- Clean Contactless NFC Icon -->
+        <svg width="112" height="112" viewBox="0 0 64 64" fill="none">
+          <circle cx="19" cy="32" r="5" fill="#FFD100"/>
+          <path d="M29 22a14 14 0 0 1 0 20" stroke="#F4F1EA" stroke-width="4.2" stroke-linecap="round"/>
+          <path d="M38 15a24 24 0 0 1 0 34" stroke="#FFD100" stroke-width="4.2" stroke-linecap="round"/>
+          <path d="M47 8a34 34 0 0 1 0 48" stroke="#F4F1EA" stroke-width="4.2" stroke-linecap="round"/>
+        </svg>
+        <div style="font-family:var(--f-head);font-size:52px;line-height:1;letter-spacing:.04em;color:var(--paper);">
+          TAP HERE
+        </div>
+        <div style="font-family:var(--f-mono);font-weight:700;font-size:16px;letter-spacing:.18em;color:var(--muted);">
+          HOLD PHONE FOR 1 SEC
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 4. CLEAN INSTRUCTIONS & DATA REQUIREMENT -->
+  <section style="width:100%;display:flex;flex-direction:column;gap:24px;z-index:2;">
+    <!-- Mobile Data Requirement Pill -->
+    <div style="width:100%;background:var(--surface);border:2px solid var(--acc);border-radius:12px;padding:24px 32px;display:flex;align-items:center;justify-content:center;gap:22px;text-align:left;">
+      <svg width="42" height="42" viewBox="0 0 24 24" fill="none" style="flex-shrink:0;">
+        <path d="M2 8.82a15 15 0 0 1 20 0" stroke="#FFD100" stroke-width="2.3" stroke-linecap="round"/>
+        <path d="M5.5 12.5a10 10 0 0 1 13 0" stroke="#FFD100" stroke-width="2.3" stroke-linecap="round"/>
+        <path d="M9 16.2a5 5 0 0 1 6 0" stroke="#FFD100" stroke-width="2.3" stroke-linecap="round"/>
+        <circle cx="12" cy="19.5" r="1.7" fill="#FFD100"/>
+      </svg>
+      <div>
+        <div style="font-family:var(--f-head);font-size:38px;line-height:1.05;letter-spacing:.025em;color:var(--acc);">
+          MUST HAVE MOBILE DATA IN ORDER TO WORK
+        </div>
+        <div style="font-family:var(--f-body);font-weight:500;font-size:22px;color:var(--paper);margin-top:4px;">
+          Please turn on <strong style="font-weight:700;">Mobile Data</strong> (or Wi-Fi) &amp; <strong style="font-weight:700;">NFC</strong> before tapping.
+        </div>
+      </div>
+    </div>
+
+    <!-- Minimal 2-Column Tap Placement Guide -->
+    <div style="width:100%;display:grid;grid-template-columns:1fr 1fr;gap:20px;text-align:left;">
+      <div style="background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:22px 26px;">
+        <div style="font-family:var(--f-mono);font-weight:700;font-size:17px;letter-spacing:.14em;color:var(--paper);">
+          IPHONE
+        </div>
+        <div style="font-family:var(--f-body);font-weight:400;font-size:21px;line-height:1.4;color:var(--muted);margin-top:6px;">
+          Tap the <span style="color:var(--paper);font-weight:600;">top-back edge</span> near the camera, then open the link.
+        </div>
+      </div>
+      <div style="background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:22px 26px;">
+        <div style="font-family:var(--f-mono);font-weight:700;font-size:17px;letter-spacing:.14em;color:var(--paper);">
+          ANDROID
+        </div>
+        <div style="font-family:var(--f-body);font-weight:400;font-size:21px;line-height:1.4;color:var(--muted);margin-top:6px;">
+          Ensure <span style="color:var(--paper);font-weight:600;">NFC is ON</span>, then tap the <span style="color:var(--paper);font-weight:600;">center-back</span> of your phone.
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 5. MINIMAL FOOTER -->
+  <footer style="width:100%;display:flex;flex-direction:column;align-items:center;gap:20px;z-index:2;">
+    <div style="width:100%;height:1px;background:var(--line);"></div>
+    <div style="width:100%;display:flex;justify-content:space-between;align-items:center;font-family:var(--f-mono);font-weight:700;font-size:19px;letter-spacing:.16em;color:var(--muted);">
+      <span style="color:var(--paper);">@THECAFFEINEPLUG8400</span>
+      <span>YOUR DAILY DOSE // XX</span>
+    </div>
+  </footer>
+</div>
+
+</body>
+</html>

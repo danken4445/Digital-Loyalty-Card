@@ -127,8 +127,12 @@ export function AddCardPanel({
 
   return (
     <div className="w-full flex flex-col items-center">
-      <p className="text-base font-semibold text-white">Add {tenantName} to your wallet</p>
-      <p className="mt-1 text-sm text-neutral-300">Collect stamps toward: {rewardLabel}</p>
+      <p className="text-base font-semibold" style={{ color: 'var(--card-body, #FFFFFF)' }}>
+        Add {tenantName} to your wallet
+      </p>
+      <p className="mt-1 text-sm" style={{ color: 'var(--card-muted, #D4D4D8)' }}>
+        Collect stamps toward: {rewardLabel}
+      </p>
 
       <button
         type="button"
@@ -136,16 +140,22 @@ export function AddCardPanel({
         aria-disabled={isLoading}
         aria-busy={isLoading}
         onClick={handleAdd}
-        className="mt-5 w-full py-4 px-6 bg-white text-black font-display font-black text-sm tracking-widest uppercase border-2 border-white hover:bg-neutral-200 transition-all select-none shadow-[0_0_20px_rgba(255,255,255,0.15)] flex items-center justify-center gap-2 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer active:scale-[0.99] rounded-xl"
+        className="mt-5 w-full py-4 px-6 font-display font-black text-sm tracking-widest uppercase border-2 hover:opacity-90 transition-all select-none flex items-center justify-center gap-2 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer active:scale-[0.99] rounded-xl"
+        style={{
+          backgroundColor: 'var(--card-pill-bg, #FFFFFF)',
+          borderColor: 'var(--card-pill-bg, #FFFFFF)',
+          color: 'var(--card-pill-fg, #000000)',
+        }}
       >
         {isLoading ? 'Adding...' : 'Add card'}
       </button>
 
-      <p className="mt-4 text-xs text-neutral-400 text-center">
+      <p className="mt-4 text-xs text-center" style={{ color: 'var(--card-muted, #A3A3A3)' }}>
         By adding this card, you agree to{' '}
         <Link
           href={ROUTES.shopPrivacy(tenantSlug)}
-          className="text-neutral-300 hover:text-white underline underline-offset-2 transition-colors"
+          className="underline underline-offset-2 transition-opacity hover:opacity-80"
+          style={{ color: 'var(--card-body, #D4D4D8)' }}
         >
           {tenantName}&apos;s Privacy Notice
         </Link>

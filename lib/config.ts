@@ -36,6 +36,8 @@ export const PLATFORM_CONFIG = Object.freeze({
     icon: '/brand/odyssey/icons/odyssey-app-icon-192.png',
     iconLarge: '/brand/odyssey/icons/odyssey-app-icon-512.png',
     appleIcon: '/brand/odyssey/icons/odyssey-app-icon-180.png',
+    /** Open Graph / social link preview card (1200x630, reverse stacked lockup on Odyssey Navy). */
+    ogImage: '/brand/odyssey/og/odyssey-og-card.png',
   },
   palette: {
     navy: '#152839',

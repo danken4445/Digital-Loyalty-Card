@@ -1,7 +1,8 @@
 import Link from 'next/link';
 import Image from 'next/image';
-import { ROUTES, type WalletCardSummary } from '@/lib/contracts';
-import { resolveCardTheme } from '@/lib/brand/contrast';
+import { ROUTES, TENANT_ONE_ID, type WalletCardSummary } from '@/lib/contracts';
+import { deriveCardPalette, getShopInitials, resolveCardTheme } from '@/lib/brand/contrast';
+import { BRAND_THEME } from '@/lib/config';
 
 export interface WalletCardStackProps {
   cards: WalletCardSummary[];
@@ -35,6 +36,10 @@ export function WalletCardStack({ cards }: WalletCardStackProps) {
       <ul className="flex flex-col gap-3.5" aria-label="Your loyalty cards">
         {cards.map((card) => {
           const theme = resolveCardTheme(card.brand);
+          const palette = deriveCardPalette(theme);
+          const logoSrc =
+            theme.logoUrl ??
+            (card.tenantId === TENANT_ONE_ID ? BRAND_THEME.assets.logoCircleDark : null);
           const progressPercent =
             card.rewardThreshold > 0
               ? Math.min(100, Math.round((card.availableStamps / card.rewardThreshold) * 100))
@@ -46,24 +51,24 @@ export function WalletCardStack({ cards }: WalletCardStackProps) {
                 href={ROUTES.shop(card.tenantSlug)}
                 className="group relative block w-full rounded-2xl p-4 sm:p-5 transition-all duration-200 hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
                 style={{
-                  backgroundColor: theme.primaryColor,
-                  border: `1px solid ${theme.cardBorder}`,
-                  color: theme.textColor,
+                  backgroundColor: palette.bg,
+                  border: `1px solid ${palette.border}`,
+                  color: palette.ink,
                 }}
               >
                 {/* Top Row: Shop Logo / Monogram + Shop Name + Completed Badge */}
                 <div className="flex items-start justify-between gap-3 mb-3">
                   <div className="flex items-center gap-3 min-w-0">
-                    {theme.logoUrl ? (
+                    {logoSrc ? (
                       <div
                         className="relative h-10 w-10 shrink-0 overflow-hidden rounded-full p-0.5"
                         style={{
-                          backgroundColor: theme.surfaceBg,
-                          border: `1px solid ${theme.cardBorder}`,
+                          backgroundColor: palette.surface,
+                          border: `1px solid ${palette.border}`,
                         }}
                       >
                         <Image
-                          src={theme.logoUrl}
+                          src={logoSrc}
                           alt={`${card.tenantName} logo`}
                           width={36}
                           height={36}
@@ -75,12 +80,12 @@ export function WalletCardStack({ cards }: WalletCardStackProps) {
                       <div
                         className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full font-mono text-sm font-bold uppercase"
                         style={{
-                          backgroundColor: theme.surfaceBg,
-                          border: `1px solid ${theme.cardBorder}`,
-                          color: theme.textColor,
+                          backgroundColor: palette.surface,
+                          border: `1px solid ${palette.border}`,
+                          color: palette.ink,
                         }}
                       >
-                        {card.tenantName.slice(0, 2)}
+                        {getShopInitials(card.tenantName)}
                       </div>
                     )}
 
@@ -90,7 +95,7 @@ export function WalletCardStack({ cards }: WalletCardStackProps) {
                       </h2>
                       <p
                         className="truncate text-xs"
-                        style={{ color: theme.subtextColor }}
+                        style={{ color: palette.mutedInk }}
                       >
                         {card.rewardLabel}
                       </p>
@@ -101,7 +106,7 @@ export function WalletCardStack({ cards }: WalletCardStackProps) {
                   <div className="flex flex-col items-end shrink-0">
                     <span
                       className="font-mono text-xl sm:text-2xl font-black tabular-nums tracking-tight leading-none"
-                      style={{ color: theme.textColor }}
+                      style={{ color: palette.ink }}
                     >
                       {`${card.availableStamps}/${card.rewardThreshold}`}
                     </span>
@@ -109,9 +114,9 @@ export function WalletCardStack({ cards }: WalletCardStackProps) {
                       <span
                         className="mt-1 inline-flex items-center gap-1 rounded-full px-2 py-0.5 font-mono text-[10px] font-bold uppercase tracking-wider"
                         style={{
-                          backgroundColor: theme.surfaceBg,
-                          border: `1px solid ${theme.cardBorder}`,
-                          color: theme.textColor,
+                          backgroundColor: palette.surface,
+                          border: `1px solid ${palette.border}`,
+                          color: palette.bodyInk,
                         }}
                       >
                         ★ {card.cardsCompleted} completed
@@ -123,14 +128,14 @@ export function WalletCardStack({ cards }: WalletCardStackProps) {
                 {/* Progress Bar Track */}
                 <div
                   className="h-1.5 w-full overflow-hidden rounded-full"
-                  style={{ backgroundColor: theme.surfaceBg }}
+                  style={{ backgroundColor: palette.surface }}
                   aria-hidden="true"
                 >
                   <div
                     className="h-full transition-all duration-300"
                     style={{
                       width: `${progressPercent}%`,
-                      backgroundColor: theme.accentColor,
+                      backgroundColor: palette.stampFilledBg,
                     }}
                   />
                 </div>

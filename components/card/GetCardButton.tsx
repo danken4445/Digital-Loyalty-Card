@@ -159,11 +159,16 @@ export function GetCardButton({
         aria-disabled={isButtonDisabled}
         aria-busy={isLoading}
         onClick={handleAction}
-        className="w-full py-4 px-6 bg-white text-black font-display font-black text-sm tracking-widest uppercase border-2 border-white hover:bg-neutral-200 transition-all select-none shadow-[0_0_20px_rgba(255,255,255,0.15)] flex items-center justify-center gap-2 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer active:scale-[0.99] rounded-xl"
+        className="w-full py-4 px-6 font-display font-black text-sm tracking-widest uppercase border-2 hover:opacity-90 transition-all select-none flex items-center justify-center gap-2 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer active:scale-[0.99] rounded-xl"
+        style={{
+          backgroundColor: 'var(--card-pill-bg, #FFFFFF)',
+          borderColor: 'var(--card-pill-bg, #FFFFFF)',
+          color: 'var(--card-pill-fg, #000000)',
+        }}
       >
         {isLoading && (
           <svg
-            className="animate-spin -ml-1 mr-2 h-4 w-4 text-black"
+            className="animate-spin -ml-1 mr-2 h-4 w-4"
             xmlns="http://www.w3.org/2000/svg"
             fill="none"
             viewBox="0 0 24 24"
@@ -189,7 +194,10 @@ export function GetCardButton({
 
       {/* Helper text when waiting for verification */}
       {!captchaToken && !isLoading && !errorMessage && (
-        <p className="text-[10px] font-mono uppercase tracking-wider text-plug-muted text-center mt-2.5">
+        <p
+          className="text-[10px] font-mono uppercase tracking-wider text-center mt-2.5"
+          style={{ color: 'var(--card-muted, #A1A1AA)' }}
+        >
           Complete the security check above to activate your card
         </p>
       )}

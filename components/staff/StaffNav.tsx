@@ -56,7 +56,7 @@ export function buildNavGroups(staff: StaffSession): { counter: NavItem[]; manag
     {
       name: 'My Card',
       href: ROUTES.staff.settings(slug),
-      alsoActiveOn: [ROUTES.staff.cardLook(slug), ROUTES.staff.setup(slug)],
+      alsoActiveOn: [ROUTES.staff.cardLook(slug), ROUTES.staff.standee(slug), ROUTES.staff.setup(slug)],
     },
     { name: 'Tap Cards', href: ROUTES.staff.tapCards(slug), alsoActiveOn: [ROUTES.staff.tags] },
     { name: 'Team', href: ROUTES.staff.team(slug) },

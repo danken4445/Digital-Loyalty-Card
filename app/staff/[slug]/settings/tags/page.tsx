@@ -1,7 +1,9 @@
+import Link from 'next/link';
 import { ConsoleTagsManager } from '@/components/console/ConsoleTagsManager';
-import { PageIntro } from '@/components/console/ui';
+import { PageIntro, secondaryButtonClass } from '@/components/console/ui';
 import { enforceConsolePageAccess } from '@/lib/console/guard';
 import { loadTapCardsData } from '@/lib/console/tags-data';
+import { ROUTES } from '@/lib/contracts';
 
 export const dynamic = 'force-dynamic';
 
@@ -20,6 +22,11 @@ export default async function TagsSettingsPage({ params }: TagsSettingsPageProps
       <PageIntro
         title="Tap Cards"
         description="The cards customers tap with their phone to collect a stamp."
+        action={
+          <Link href={ROUTES.staff.standee(slug)} className={secondaryButtonClass}>
+            Generate standee graphic →
+          </Link>
+        }
       />
       <ConsoleTagsManager
         slug={slug}

@@ -1,11 +1,16 @@
 'use client';
 
 import Image from 'next/image';
-import { useId, useState } from 'react';
+import { useId, useState, type CSSProperties } from 'react';
 import { StampGrid } from '@/components/card/StampGrid';
 import { FacebookGlyph, InstagramGlyph, TikTokGlyph } from '@/components/card/SocialGlyphs';
 import { SocialLinksBar } from '@/components/card/SocialLinksBar';
-import { resolveCardTheme } from '@/lib/brand/contrast';
+import {
+  cardPaletteVars,
+  deriveCardPalette,
+  getShopInitials,
+  resolveCardTheme,
+} from '@/lib/brand/contrast';
 import { resolveActiveSocialLinks } from '@/lib/brand/social';
 import { BRAND_THEME, SHOP_CONFIG } from '@/lib/config';
 import { TENANT_ONE_ID, type TenantBrand } from '@/lib/contracts';
@@ -45,6 +50,7 @@ export function CustomerCardPreview({
 
   const isOriginalShop = tenantId === TENANT_ONE_ID;
   const theme = resolveCardTheme(brand);
+  const palette = deriveCardPalette(theme);
   const tagline = theme.tagline ?? (isOriginalShop ? SHOP_CONFIG.tagline : null);
   const label = rewardLabel?.trim() || 'Free Coffee';
   const threshold = Math.max(1, rewardThreshold);
@@ -55,7 +61,9 @@ export function CustomerCardPreview({
 
   const stamps = Math.min(threshold, stampOverride ?? Math.min(4, threshold - 1));
   const progress = calculateStampProgress(stamps, threshold);
-  const logoSrc = theme.logoUrl ?? BRAND_THEME.assets.logoCircleDark;
+  const logoSrc = theme.logoUrl ?? (isOriginalShop ? BRAND_THEME.assets.logoCircleDark : null);
+  const initials = getShopInitials(tenantName);
+  const cardVars = cardPaletteVars(palette);
 
   return (
     <div className="space-y-3">
@@ -89,43 +97,66 @@ export function CustomerCardPreview({
             <section
               aria-label="Preview: first visit screen"
               className="flex w-full flex-col items-center rounded-3xl border px-5 pb-6 pt-8 text-center shadow-[0_24px_60px_rgba(0,0,0,0.8)]"
-              style={{
-                backgroundColor: theme.primaryColor,
-                borderColor: theme.cardBorder,
-              }}
+              style={
+                {
+                  ...cardVars,
+                  backgroundColor: palette.bg,
+                  borderColor: palette.border,
+                } as CSSProperties
+              }
             >
               <div
-                className="relative mb-2 h-20 w-20 shrink-0 rounded-full border p-1"
-                style={{ backgroundColor: theme.surfaceBg, borderColor: theme.cardBorder }}
+                className="relative mb-2 flex h-20 w-20 shrink-0 items-center justify-center rounded-full border p-1"
+                style={{
+                  backgroundColor: palette.surface,
+                  borderColor: palette.border,
+                  color: palette.ink,
+                }}
               >
-                <Image
-                  src={logoSrc}
-                  alt={`${tenantName} logo`}
-                  width={72}
-                  height={72}
-                  unoptimized
-                  className="rounded-full object-contain"
-                />
+                {logoSrc ? (
+                  <Image
+                    src={logoSrc}
+                    alt={`${tenantName} logo`}
+                    width={72}
+                    height={72}
+                    unoptimized
+                    className="rounded-full object-contain"
+                  />
+                ) : (
+                  <span
+                    aria-label={`${tenantName} initials`}
+                    className="font-display text-2xl font-bold uppercase tracking-wider"
+                  >
+                    {initials}
+                  </span>
+                )}
               </div>
 
               <h2
                 className="mt-4 font-display text-4xl font-bold uppercase leading-[0.95] tracking-wide"
-                style={{ color: theme.textColor }}
+                style={{ color: palette.ink }}
               >
                 Get a loyalty card at {tenantName}
               </h2>
 
               <div className="mt-3 space-y-1.5">
-                <p className="text-base leading-snug" style={{ color: theme.subtextColor }}>
+                <p className="text-base leading-snug" style={{ color: palette.mutedInk }}>
                   No app download. No form. Instant digital stamp card.
                 </p>
-                <p className="text-base leading-snug" style={{ color: theme.subtextColor }}>
+                <p className="text-base leading-snug" style={{ color: palette.mutedInk }}>
                   Collect {threshold} stamps, get {label}.
                 </p>
               </div>
 
               <div className="mt-6 w-full">
-                <span className="flex w-full items-center justify-center rounded-xl border-2 border-white bg-white px-6 py-4 font-display text-sm font-black uppercase tracking-widest text-black shadow-[0_0_20px_rgba(255,255,255,0.15)]">
+                <span
+                  className="flex w-full items-center justify-center rounded-xl border-2 px-6 py-4 font-display text-sm font-black uppercase tracking-widest"
+                  style={{
+                    backgroundColor: palette.pillActiveBg,
+                    borderColor: palette.pillActiveBg,
+                    color: palette.pillActiveFg,
+                  }}
+                >
                   Get my card
                 </span>
               </div>
@@ -136,104 +167,170 @@ export function CustomerCardPreview({
             <section
               aria-label="Preview: active loyalty card"
               className="relative w-full rounded-3xl border p-5 shadow-[0_24px_60px_rgba(0,0,0,0.8)]"
-              style={{
-                backgroundColor: theme.primaryColor,
-                borderColor: theme.cardBorder,
-              }}
+              style={
+                {
+                  ...cardVars,
+                  backgroundColor: palette.bg,
+                  borderColor: palette.border,
+                } as CSSProperties
+              }
             >
               <header className="flex items-center gap-4">
                 <div
-                  className="relative h-16 w-16 shrink-0 rounded-full border p-0.5"
-                  style={{ backgroundColor: theme.surfaceBg, borderColor: theme.cardBorder }}
+                  className="relative flex h-16 w-16 shrink-0 items-center justify-center rounded-full border p-0.5"
+                  style={{
+                    backgroundColor: palette.surface,
+                    borderColor: palette.border,
+                    color: palette.ink,
+                  }}
                 >
-                  <Image
-                    src={logoSrc}
-                    alt={`${tenantName} logo`}
-                    width={60}
-                    height={60}
-                    unoptimized
-                    className="rounded-full object-contain"
-                  />
+                  {logoSrc ? (
+                    <Image
+                      src={logoSrc}
+                      alt={`${tenantName} logo`}
+                      width={60}
+                      height={60}
+                      unoptimized
+                      className="rounded-full object-contain"
+                    />
+                  ) : (
+                    <span
+                      aria-label={`${tenantName} initials`}
+                      className="font-display text-xl font-bold uppercase tracking-wider"
+                    >
+                      {initials}
+                    </span>
+                  )}
                 </div>
 
                 <div className="min-w-0">
                   <h2
                     className="font-display text-3xl font-bold uppercase leading-none tracking-wide"
-                    style={{ color: theme.textColor }}
+                    style={{ color: palette.ink }}
                   >
                     Loyalty card
                   </h2>
                   {tagline && (
                     <p
                       className="mt-1.5 text-sm lowercase first-letter:uppercase"
-                      style={{ color: theme.subtextColor }}
+                      style={{ color: palette.mutedInk }}
                     >
                       {tagline}
                     </p>
                   )}
-                  <p className="mt-1 text-xs font-medium" style={{ color: theme.subtextColor }}>
+                  <p className="mt-1 text-xs font-medium" style={{ color: palette.mutedInk }}>
                     Member Since Jan 2026
                   </p>
                 </div>
               </header>
 
               <div className="mt-4 flex flex-wrap items-center gap-2">
-                <span className="rounded-full bg-white px-2.5 py-1 text-[11px] font-semibold text-plug-black">
+                <span
+                  className="rounded-full px-2.5 py-1 text-[11px] font-semibold"
+                  style={{
+                    backgroundColor: palette.pillActiveBg,
+                    color: palette.pillActiveFg,
+                  }}
+                >
                   ACTIVE WALLET
                 </span>
-                <span className="rounded-full border border-plug-border px-2.5 py-1 text-[11px] font-semibold text-neutral-300">
+                <span
+                  className="rounded-full border px-2.5 py-1 text-[11px] font-semibold"
+                  style={{
+                    backgroundColor: palette.pillSecondaryBg,
+                    borderColor: palette.pillSecondaryBorder,
+                    color: palette.pillSecondaryFg,
+                  }}
+                >
                   BACKED UP PASS
                 </span>
               </div>
 
-              <div className="mt-5 border-t pt-5" style={{ borderColor: theme.cardBorder }}>
+              <div className="mt-5 border-t pt-5" style={{ borderColor: palette.border }}>
                 <StampGrid
                   availableStamps={stamps}
                   rewardThreshold={threshold}
                   rewardLabel={label}
                   milestoneStep={isOriginalShop ? undefined : null}
                   stampIcon={theme.stampIcon}
+                  palette={palette}
                 />
               </div>
 
               {progress.isRewardReady && (
-                <div className="mt-4 rounded-2xl border border-white/30 p-4 text-center text-xs text-white">
-                  <span className="mb-1 block font-semibold uppercase tracking-wider">Reward ready</span>
-                  The redeem QR code appears here for the customer to show staff.
+                <div
+                  className="mt-4 rounded-2xl border p-4 text-center text-xs"
+                  style={{
+                    backgroundColor: palette.surface,
+                    borderColor: palette.rewardSlotBorder,
+                    color: palette.bodyInk,
+                  }}
+                >
+                  <span className="mb-1 block font-semibold uppercase tracking-wider" style={{ color: palette.ink }}>
+                    Reward ready
+                  </span>
+                  <span style={{ color: palette.mutedInk }}>
+                    The redeem QR code appears here for the customer to show staff.
+                  </span>
                 </div>
               )}
 
-              <div className="mt-6 border-t pt-4" style={{ borderColor: theme.cardBorder }}>
+              <div className="mt-6 border-t pt-4" style={{ borderColor: palette.border }}>
                 <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 text-sm">
-                  <dt className="text-plug-muted">Card</dt>
-                  <dd className="text-right font-semibold tabular-nums text-white">Card #A1B2C3D4</dd>
-                  <dt className="text-plug-muted">Member Since</dt>
-                  <dd className="text-right tabular-nums text-neutral-300">Jan 2026</dd>
-                  <dt className="text-plug-muted">Cards Completed</dt>
-                  <dd className="text-right font-semibold tabular-nums text-white">0 cards</dd>
-                  <dt className="text-plug-muted">Last stamp</dt>
-                  <dd className="text-right text-neutral-300">Today</dd>
+                  <dt style={{ color: palette.mutedInk }}>Card</dt>
+                  <dd className="text-right font-semibold tabular-nums" style={{ color: palette.bodyInk }}>
+                    Card #A1B2C3D4
+                  </dd>
+                  <dt style={{ color: palette.mutedInk }}>Member Since</dt>
+                  <dd className="text-right tabular-nums" style={{ color: palette.mutedInk }}>
+                    Jan 2026
+                  </dd>
+                  <dt style={{ color: palette.mutedInk }}>Cards Completed</dt>
+                  <dd className="text-right font-semibold tabular-nums" style={{ color: palette.bodyInk }}>
+                    0 cards
+                  </dd>
+                  <dt style={{ color: palette.mutedInk }}>Last stamp</dt>
+                  <dd className="text-right" style={{ color: palette.mutedInk }}>
+                    Today
+                  </dd>
                 </dl>
               </div>
 
               {/* Social Follow Perk Preview */}
               {brand.socialRewardEnabled !== false && activeSocialLinks.length > 0 && (
-                <div className="mt-5 rounded-2xl border border-dashed border-plug-border bg-plug-elevated/40 p-4 text-center">
-                  <span className="rounded-full bg-white px-2.5 py-0.5 font-mono text-[10px] font-black uppercase tracking-widest text-black">
+                <div
+                  className="mt-5 rounded-2xl border border-dashed p-4 text-center"
+                  style={{
+                    backgroundColor: palette.surface,
+                    borderColor: palette.border,
+                  }}
+                >
+                  <span
+                    className="rounded-full px-2.5 py-0.5 font-mono text-[10px] font-black uppercase tracking-widest"
+                    style={{
+                      backgroundColor: palette.pillActiveBg,
+                      color: palette.pillActiveFg,
+                    }}
+                  >
                     {brand.socialReward?.trim() || 'FREE UPSIZE'} &bull; ONE TIME
                   </span>
-                  <p className="mt-2 font-display text-sm font-bold uppercase text-white">
+                  <p className="mt-2 font-display text-sm font-bold uppercase" style={{ color: palette.bodyInk }}>
                     Follow us, get {(brand.socialReward?.trim() || 'free upsize').toLowerCase()}
                   </p>
                   <div className="mt-2.5 flex flex-wrap justify-center gap-1.5">
                     {activeSocialLinks.map((item) => (
                       <span
                         key={item.platform}
-                        className="inline-flex items-center gap-1.5 rounded-lg border border-neutral-700 bg-neutral-800/80 px-2 py-0.5 text-[10px] font-medium text-neutral-200"
+                        className="inline-flex items-center gap-1.5 rounded-lg border px-2 py-0.5 text-[10px] font-medium"
+                        style={{
+                          backgroundColor: palette.elevatedSurface,
+                          borderColor: palette.border,
+                          color: palette.bodyInk,
+                        }}
                       >
-                        {item.platform === 'instagram' && <InstagramGlyph className="h-3 w-3 text-pink-400" />}
-                        {item.platform === 'facebook' && <FacebookGlyph className="h-3 w-3 text-blue-400" />}
-                        {item.platform === 'tiktok' && <TikTokGlyph className="h-3 w-3 text-cyan-400" />}
+                        {item.platform === 'instagram' && <InstagramGlyph className="h-3 w-3 text-pink-500" />}
+                        {item.platform === 'facebook' && <FacebookGlyph className="h-3 w-3 text-blue-500" />}
+                        {item.platform === 'tiktok' && <TikTokGlyph className="h-3 w-3 text-cyan-500" />}
                         <span>{item.displayLabel}</span>
                       </span>
                     ))}

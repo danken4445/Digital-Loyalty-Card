@@ -1,3 +1,4 @@
+import type { CSSProperties } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
@@ -21,7 +22,12 @@ import { getTenantSuspendedAt, isSuspendedRedeemExpired } from '@/lib/security/r
 import { getTenantBySlug } from '@/lib/tenants/context';
 import { AddCardPanel } from '@/components/card/AddCardPanel';
 import { AddCardCelebrationBanner } from '@/components/card/AddCardCelebrationBanner';
-import { resolveCardTheme } from '@/lib/brand/contrast';
+import {
+  cardPaletteVars,
+  deriveCardPalette,
+  getShopInitials,
+  resolveCardTheme,
+} from '@/lib/brand/contrast';
 import { GetCardButton } from '@/components/card/GetCardButton';
 import { OnboardingCard } from '@/components/card/OnboardingCard';
 import { StripResultParam } from '@/components/card/StripResultParam';
@@ -77,6 +83,10 @@ export default async function ShopPage({ params, searchParams }: ShopPageProps) 
   const milestoneLabel =
     settings.milestoneRewardLabel ?? (tenant.id === TENANT_ONE_ID ? '50% OFF' : null);
   const theme = resolveCardTheme(settings.brand);
+  const palette = deriveCardPalette(theme);
+  const cardVars = cardPaletteVars(palette);
+  const logoSrc = theme.logoUrl ?? (tenant.id === TENANT_ONE_ID ? BRAND_THEME.assets.logoCircleDark : null);
+  const shopInitials = getShopInitials(tenant.name);
   const tagline =
     settings.brand.tagline ?? (tenant.id === TENANT_ONE_ID ? SHOP_CONFIG.tagline : undefined);
 
@@ -299,58 +309,74 @@ export default async function ShopPage({ params, searchParams }: ShopPageProps) 
       {/* The card itself. On a fresh stamp it nudges down as the stamp lands (card-impact). */}
       <section
         aria-label="Active Loyalty Card Container"
-        className={`w-full max-w-[390px] bg-plug-surface/95 border border-plug-border rounded-3xl p-5 sm:p-6 shadow-[0_24px_60px_rgba(0,0,0,0.8)] backdrop-blur-md relative ${justStampedSlot !== null ? 'card-impact' : ''
-          }`}
-        style={{
-          backgroundColor: theme.primaryColor,
-          borderColor: theme.cardBorder,
-          borderWidth: 1,
-          borderStyle: 'solid',
-        }}
+        className={`w-full max-w-[390px] rounded-3xl p-5 sm:p-6 shadow-[0_24px_60px_rgba(0,0,0,0.8)] backdrop-blur-md relative ${
+          justStampedSlot !== null ? 'card-impact' : ''
+        }`}
+        style={
+          {
+            ...cardVars,
+            backgroundColor: palette.bg,
+            borderColor: palette.border,
+            borderWidth: 1,
+            borderStyle: 'solid',
+          } as CSSProperties
+        }
       >
-        {/* Header mirrors the printed card: mascot logo on the left, headline on the right */}
+        {/* Header mirrors the printed card: shop logo or initials on the left, headline on the right */}
         <header className="flex items-center gap-4">
           <div
-            className="relative w-16 h-16 shrink-0 rounded-full p-0.5 border"
+            className="relative flex w-16 h-16 shrink-0 items-center justify-center rounded-full p-0.5 border"
             style={{
-              backgroundColor: theme.surfaceBg,
-              borderColor: theme.cardBorder,
+              backgroundColor: palette.surface,
+              borderColor: palette.border,
+              color: palette.ink,
             }}
           >
-            <Image
-              src={theme.logoUrl ?? BRAND_THEME.assets.logoCircleDark}
-              alt={`${tenant.name} logo`}
-              width={60}
-              height={60}
-              priority
-              unoptimized
-              className="rounded-full object-contain"
-            />
+            {logoSrc ? (
+              <Image
+                src={logoSrc}
+                alt={`${tenant.name} logo`}
+                width={60}
+                height={60}
+                priority
+                unoptimized
+                className="rounded-full object-contain"
+              />
+            ) : (
+              <span
+                aria-label={`${tenant.name} initials`}
+                className="font-display text-xl font-bold uppercase tracking-wider"
+              >
+                {shopInitials}
+              </span>
+            )}
           </div>
 
           <div className="min-w-0">
             <h1
-              className="font-display text-3xl font-bold uppercase leading-none tracking-wide text-white"
-              style={{ color: theme.textColor }}
+              className="font-display text-3xl font-bold uppercase leading-none tracking-wide"
+              style={{ color: palette.ink }}
             >
               <span className="sr-only">{tenant.name} </span>Loyalty card
             </h1>
             {tagline && (
               <p
-                className="text-sm text-neutral-300 mt-1.5 lowercase first-letter:uppercase"
-                style={{ color: theme.subtextColor }}
+                className="text-sm mt-1.5 lowercase first-letter:uppercase"
+                style={{ color: palette.mutedInk }}
               >
                 {tagline}
               </p>
             )}
             <p
-              className="text-xs text-neutral-400 mt-1 font-medium flex items-center gap-1.5 flex-wrap"
-              style={{ color: theme.subtextColor }}
+              className="text-xs mt-1 font-medium flex items-center gap-1.5 flex-wrap"
+              style={{ color: palette.mutedInk }}
             >
               {cardState.displayName ? (
                 <>
-                  <span className="text-white font-semibold">{cardState.displayName}</span>
-                  <span className="text-neutral-500" aria-hidden="true">&bull;</span>
+                  <span className="font-semibold" style={{ color: palette.bodyInk }}>
+                    {cardState.displayName}
+                  </span>
+                  <span aria-hidden="true">&bull;</span>
                 </>
               ) : null}
               <span>Member Since {memberSinceText}</span>
@@ -359,17 +385,35 @@ export default async function ShopPage({ params, searchParams }: ShopPageProps) 
         </header>
 
         <div className="flex flex-wrap items-center gap-2 mt-4">
-          <span className="text-[11px] font-semibold px-2.5 py-1 rounded-full bg-white text-plug-black">
+          <span
+            className="text-[11px] font-semibold px-2.5 py-1 rounded-full"
+            style={{
+              backgroundColor: palette.pillActiveBg,
+              color: palette.pillActiveFg,
+            }}
+          >
             ACTIVE WALLET
           </span>
-          <span className="text-[11px] font-semibold px-2.5 py-1 rounded-full border border-plug-border text-neutral-300">
+          <span
+            className="text-[11px] font-semibold px-2.5 py-1 rounded-full border"
+            style={{
+              backgroundColor: palette.pillSecondaryBg,
+              borderColor: palette.pillSecondaryBorder,
+              color: palette.pillSecondaryFg,
+            }}
+          >
             {cardState.isAnonymous ? 'ANONYMOUS PASS' : 'BACKED UP PASS'}
           </span>
           <span
             data-testid="card-completion-badge"
-            className="text-[11px] font-semibold px-2.5 py-1 rounded-full border border-plug-border bg-plug-elevated text-white flex items-center gap-1.5"
+            className="text-[11px] font-semibold px-2.5 py-1 rounded-full border flex items-center gap-1.5"
+            style={{
+              backgroundColor: palette.surface,
+              borderColor: palette.border,
+              color: palette.bodyInk,
+            }}
           >
-            <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" aria-hidden="true" />
+            <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" aria-hidden="true" />
             <span>
               {cardsCompleted} {cardsCompleted === 1 ? 'CARD COMPLETED' : 'CARDS COMPLETED'}
             </span>
@@ -380,12 +424,23 @@ export default async function ShopPage({ params, searchParams }: ShopPageProps) 
         <div
           data-testid="card-completion-counter"
           aria-label={`Card Completion Counter: ${cardsCompleted} completed`}
-          className="mt-4 flex items-center justify-between rounded-2xl border border-plug-border bg-plug-elevated/70 px-4 py-2.5 text-xs text-neutral-300"
+          className="mt-4 flex items-center justify-between rounded-2xl border px-4 py-2.5 text-xs"
+          style={{
+            backgroundColor: palette.surface,
+            borderColor: palette.border,
+            color: palette.mutedInk,
+          }}
         >
           <div className="flex items-center gap-2">
-            <span className="flex h-5 w-5 items-center justify-center rounded-full bg-white/10 text-white">
+            <span
+              className="flex h-5 w-5 items-center justify-center rounded-full"
+              style={{
+                backgroundColor: palette.elevatedSurface,
+                color: palette.ink,
+              }}
+            >
               <svg
-                className="h-3.5 w-3.5 text-white"
+                className="h-3.5 w-3.5"
                 viewBox="0 0 24 24"
                 fill="none"
                 stroke="currentColor"
@@ -398,14 +453,16 @@ export default async function ShopPage({ params, searchParams }: ShopPageProps) 
                 <path d="m9 12 2 2 4-4" />
               </svg>
             </span>
-            <span className="font-medium text-neutral-200">Card Completion Counter</span>
+            <span className="font-medium" style={{ color: palette.bodyInk }}>
+              Card Completion Counter
+            </span>
           </div>
-          <span className="font-mono font-bold text-white text-sm tabular-nums">
+          <span className="font-mono font-bold text-sm tabular-nums" style={{ color: palette.ink }}>
             {cardsCompleted} {cardsCompleted === 1 ? 'Card' : 'Cards'}
           </span>
         </div>
 
-        <div className="mt-5 pt-5 border-t border-plug-border" style={{ borderColor: theme.cardBorder }}>
+        <div className="mt-5 pt-5 border-t" style={{ borderColor: palette.border }}>
           <StampGrid
             availableStamps={cardState.availableStamps}
             justStampedSlot={justStampedSlot}
@@ -414,6 +471,7 @@ export default async function ShopPage({ params, searchParams }: ShopPageProps) 
             milestoneStep={milestoneStep}
             milestoneLabel={milestoneLabel}
             stampIcon={theme.stampIcon}
+            palette={palette}
           />
 
           {/* Offline / Member Stamp QR Code Panel */}
@@ -450,7 +508,7 @@ export default async function ShopPage({ params, searchParams }: ShopPageProps) 
             data-testid="redemption-closed-notice"
             role="status"
             aria-live="polite"
-            className="mt-4 rounded-2xl border border-red-500/50 bg-red-950/30 p-4 text-xs text-red-200 text-center"
+            className="mt-4 rounded-2xl border border-red-500/50 bg-red-950/80 p-4 text-xs text-red-100 text-center"
           >
             <span className="font-semibold block mb-1">Redemption period closed</span>
             Reward redemption for this shop has closed. The 30-day redemption window has expired.
@@ -478,46 +536,56 @@ export default async function ShopPage({ params, searchParams }: ShopPageProps) 
         />
 
         {/* Card Metadata & Lifetime Stats Section */}
-        <div className="mt-6 pt-4 border-t border-plug-border" style={{ borderColor: theme.cardBorder }}>
+        <div className="mt-6 pt-4 border-t" style={{ borderColor: palette.border }}>
           {/* Card facts as a definition list: label on the left, value on the right */}
           <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 text-sm">
-            <dt className="text-plug-muted">Card</dt>
+            <dt style={{ color: palette.mutedInk }}>Card</dt>
             <dd className="text-right tabular-nums">
               {cardState.displayName ? (
                 <div className="inline-flex items-center gap-1.5">
-                  <span className="font-semibold text-white tracking-tight">{cardState.displayName}</span>
-                  <span className="text-neutral-400 font-mono text-xs font-normal">
+                  <span className="font-semibold tracking-tight" style={{ color: palette.bodyInk }}>
+                    {cardState.displayName}
+                  </span>
+                  <span className="font-mono text-xs font-normal" style={{ color: palette.mutedInk }}>
                     (#{cardState.customerId.slice(0, 8).toUpperCase()})
                   </span>
                 </div>
               ) : (
-                <span className="font-semibold text-white">
+                <span className="font-semibold" style={{ color: palette.bodyInk }}>
                   Card #{cardState.customerId.slice(0, 8).toUpperCase()}
                 </span>
               )}
             </dd>
-            <dt className="text-plug-muted">Member Since</dt>
-            <dd className="text-right text-neutral-300 tabular-nums">{memberSinceText}</dd>
-            <dt className="text-plug-muted">Cards Completed</dt>
-            <dd className="text-right font-semibold text-white tabular-nums">
+            <dt style={{ color: palette.mutedInk }}>Member Since</dt>
+            <dd className="text-right tabular-nums" style={{ color: palette.mutedInk }}>
+              {memberSinceText}
+            </dd>
+            <dt style={{ color: palette.mutedInk }}>Cards Completed</dt>
+            <dd className="text-right font-semibold tabular-nums" style={{ color: palette.bodyInk }}>
               {cardsCompleted} {cardsCompleted === 1 ? 'card' : 'cards'}
             </dd>
-            <dt className="text-plug-muted">History</dt>
-            <dd className="text-right text-neutral-300 tabular-nums">
+            <dt style={{ color: palette.mutedInk }}>History</dt>
+            <dd className="text-right tabular-nums" style={{ color: palette.mutedInk }}>
               Total Earned: {cardState.totalStamps} &bull; Redeemed: {cardState.stampsRedeemed}
             </dd>
-            <dt className="text-plug-muted">Last stamp</dt>
-            <dd className="text-right text-neutral-300">{lastVisitedText ?? 'First visit pending'}</dd>
+            <dt style={{ color: palette.mutedInk }}>Last stamp</dt>
+            <dd className="text-right" style={{ color: palette.mutedInk }}>
+              {lastVisitedText ?? 'First visit pending'}
+            </dd>
           </dl>
 
           {/* Enabled Social Media Channels */}
           <SocialLinksBar links={activeSocialLinks} />
 
           {/* Privacy & Self-Service Data Deletion Controls */}
-          <div className="mt-3 pt-3 border-t border-plug-border/60 w-full flex flex-col items-center gap-2">
+          <div
+            className="mt-3 pt-3 border-t w-full flex flex-col items-center gap-2"
+            style={{ borderColor: palette.border }}
+          >
             <Link
               href={ROUTES.privacy}
-              className="min-h-11 inline-flex items-center text-sm text-neutral-400 hover:text-white transition-colors underline-offset-4 hover:underline rounded px-2"
+              className="min-h-11 inline-flex items-center text-sm transition-opacity hover:opacity-80 underline-offset-4 hover:underline rounded px-2"
+              style={{ color: palette.mutedInk }}
             >
               Privacy &amp; Data Rights (RA 10173)
             </Link>

@@ -1,7 +1,15 @@
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { requireConsoleAccess, ConsoleAccessError, isNotFoundError } from '@/lib/console/guard';
-import { STAMP_ICON_IDS, type ApiResponse, type TenantBrand } from '@/lib/contracts';
+import {
+  STAMP_ICON_IDS,
+  STANDEE_LOGO_MODES,
+  STANDEE_MODES,
+  STANDEE_SIZES,
+  STANDEE_STYLES,
+  type ApiResponse,
+  type TenantBrand,
+} from '@/lib/contracts';
 import { verifySameOriginRequest } from '@/lib/security/csrf';
 import { checkPublicEndpointRateLimit, getClientIp } from '@/lib/security/ratelimit';
 import { createSupabaseAdminClient } from '@/lib/supabase/admin';
@@ -28,6 +36,37 @@ const socialLinksSchema = z
     instagram: socialPlatformSchema.optional(),
     facebook: socialPlatformSchema.optional(),
     tiktok: socialPlatformSchema.optional(),
+  })
+  .strict();
+
+const standeeConfigSchema = z
+  .object({
+    defaultMode: z.enum(STANDEE_MODES).optional(),
+    stylePreset: z.enum(STANDEE_STYLES).optional(),
+    sizePreset: z.enum(STANDEE_SIZES).optional(),
+    logoMode: z.enum(STANDEE_LOGO_MODES).optional(),
+    useCustomColors: z.boolean().optional(),
+    backgroundColor: z
+      .string()
+      .trim()
+      .regex(HEX_COLOR_REGEX, 'Standee background color must be a valid 6-character hex code')
+      .optional(),
+    textColor: z
+      .string()
+      .trim()
+      .regex(HEX_COLOR_REGEX, 'Standee text color must be a valid 6-character hex code')
+      .optional(),
+    highlightColor: z
+      .string()
+      .trim()
+      .regex(HEX_COLOR_REGEX, 'Standee highlight color must be a valid 6-character hex code')
+      .optional(),
+    nfcHeadline: z.string().trim().max(48, 'NFC headline must be 48 characters or fewer').optional(),
+    qrHeadline: z.string().trim().max(48, 'QR headline must be 48 characters or fewer').optional(),
+    subtitle: z.string().trim().max(90, 'Subtitle must be 90 characters or fewer').optional(),
+    showDataNotice: z.boolean().optional(),
+    dataNoticeTitle: z.string().trim().max(64, 'Data notice title must be 64 characters or fewer').optional(),
+    dataNoticeBody: z.string().trim().max(110, 'Data notice body must be 110 characters or fewer').optional(),
   })
   .strict();
 
@@ -65,6 +104,7 @@ const brandPatchSchema = z
       .nullable(),
     socialRewardEnabled: z.boolean().optional().nullable(),
     socialLinks: socialLinksSchema.optional().nullable(),
+    standee: standeeConfigSchema.optional().nullable(),
   })
   .strict();
 
@@ -250,6 +290,9 @@ export async function PATCH(
   }
   if (parsed.data.socialLinks !== undefined) {
     cleanBrand.socialLinks = parsed.data.socialLinks ?? undefined;
+  }
+  if (parsed.data.standee !== undefined) {
+    cleanBrand.standee = parsed.data.standee ?? undefined;
   }
 
   if (Object.keys(cleanBrand).length === 0) {

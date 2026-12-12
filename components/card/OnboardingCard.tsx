@@ -1,9 +1,15 @@
 import Image from 'next/image';
 import Link from 'next/link';
-import type { ReactNode } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import { BRAND_THEME, SHOP_CONFIG } from '@/lib/config';
 import { ROUTES } from '@/lib/contracts';
-import type { ResolvedCardTheme } from '@/lib/brand/contrast';
+import {
+  cardPaletteVars,
+  DEFAULT_CARD_PALETTE,
+  deriveCardPalette,
+  type DerivedCardPalette,
+  type ResolvedCardTheme,
+} from '@/lib/brand/contrast';
 import { type SocialLinkItem } from '@/lib/brand/social';
 import { BackToWalletButton } from '@/components/card/BackToWalletButton';
 import { SocialLinksBar } from '@/components/card/SocialLinksBar';
@@ -35,13 +41,18 @@ export interface OnboardingCardProps {
 }
 
 /** The first row of the printed card: four cups, then the dashed 50% off circle. Decorative. */
-function StampRowPreview() {
+function StampRowPreview({ palette }: { palette: DerivedCardPalette }) {
   return (
     <div aria-hidden="true" className="flex items-center justify-center gap-2">
       {[0, 1, 2, 3].map((i) => (
         <span
           key={i}
-          className="flex h-10 w-10 items-center justify-center rounded-full border border-plug-border bg-plug-elevated/60 text-zinc-500"
+          className="flex h-10 w-10 items-center justify-center rounded-full border"
+          style={{
+            backgroundColor: palette.stampEmptyBg,
+            borderColor: palette.stampEmptyBorder,
+            color: palette.stampEmptyFg,
+          }}
         >
           <svg
             className="h-5 w-5"
@@ -58,7 +69,13 @@ function StampRowPreview() {
           </svg>
         </span>
       ))}
-      <span className="flex h-10 w-10 items-center justify-center rounded-full border-2 border-dashed border-white/60 font-display text-[9px] font-bold leading-none text-white">
+      <span
+        className="flex h-10 w-10 items-center justify-center rounded-full border-2 border-dashed font-display text-[9px] font-bold leading-none"
+        style={{
+          borderColor: palette.rewardSlotBorder,
+          color: palette.rewardSlotFg,
+        }}
+      >
         50%
         <br />
         OFF
@@ -84,6 +101,9 @@ export function OnboardingCard({
   backHref,
   children,
 }: OnboardingCardProps) {
+  const palette = theme ? deriveCardPalette(theme) : DEFAULT_CARD_PALETTE;
+  const cardVars = cardPaletteVars(palette);
+
   return (
     <main
       aria-label={pageLabel}
@@ -96,12 +116,13 @@ export function OnboardingCard({
         className="w-full max-w-[390px] bg-plug-surface/95 border border-plug-border rounded-3xl px-5 pb-6 pt-8 shadow-[0_24px_60px_rgba(0,0,0,0.8)] backdrop-blur-md flex flex-col items-center text-center"
         style={
           theme
-            ? {
-                backgroundColor: theme.primaryColor,
-                borderColor: theme.cardBorder,
+            ? ({
+                ...cardVars,
+                backgroundColor: palette.bg,
+                borderColor: palette.border,
                 borderWidth: 1,
                 borderStyle: 'solid',
-              }
+              } as CSSProperties)
             : undefined
         }
       >
@@ -112,7 +133,7 @@ export function OnboardingCard({
             width={144}
             height={144}
             priority
-            className="h-36 w-36 object-contain mix-blend-lighten"
+            className={`h-36 w-36 object-contain ${palette.isDark ? 'mix-blend-lighten' : ''}`}
           />
         )}
 
@@ -120,9 +141,10 @@ export function OnboardingCard({
           <div
             className="relative w-20 h-20 shrink-0 rounded-full p-1 mb-2"
             style={{
-              backgroundColor: theme.surfaceBg,
-              borderColor: theme.cardBorder,
+              backgroundColor: palette.surface,
+              borderColor: palette.border,
               borderWidth: 1,
+              borderStyle: 'solid',
             }}
           >
             <Image
@@ -139,7 +161,7 @@ export function OnboardingCard({
 
         <h1
           className="mt-4 font-display text-4xl font-bold uppercase leading-[0.95] tracking-wide text-white"
-          style={theme ? { color: theme.textColor } : undefined}
+          style={theme ? { color: palette.ink } : undefined}
         >
           {title}
         </h1>
@@ -149,7 +171,7 @@ export function OnboardingCard({
             <p
               key={line}
               className="text-base leading-snug text-neutral-300"
-              style={theme ? { color: theme.subtextColor } : undefined}
+              style={theme ? { color: palette.mutedInk } : undefined}
             >
               {line}
             </p>
@@ -158,7 +180,7 @@ export function OnboardingCard({
 
         {originalShop && (
           <div className="mt-6">
-            <StampRowPreview />
+            <StampRowPreview palette={palette} />
           </div>
         )}
 
@@ -166,7 +188,8 @@ export function OnboardingCard({
 
         <Link
           href={ROUTES.privacy}
-          className="mt-4 inline-flex min-h-11 items-center rounded px-2 text-sm text-neutral-400 underline-offset-4 transition-colors hover:text-white hover:underline"
+          className="mt-4 inline-flex min-h-11 items-center rounded px-2 text-sm text-neutral-400 underline-offset-4 transition-opacity hover:opacity-80 hover:underline"
+          style={theme ? { color: palette.mutedInk } : undefined}
         >
           Privacy &amp; Data Rights (RA 10173)
         </Link>

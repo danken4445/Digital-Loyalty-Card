@@ -211,7 +211,10 @@ export function DeleteCardButton({
         </div>
       )}
 
-      <p className="mb-2 max-w-[300px] text-center text-[11px] leading-snug text-neutral-400">
+      <p
+        className="mb-2 max-w-[300px] text-center text-[11px] leading-snug"
+        style={{ color: 'var(--card-muted, #A3A3A3)' }}
+      >
         {isCardScope
           ? removeCardNotice(tenantName ?? 'this shop')
           : 'Erases every card in your wallet, all stamps, and your account.'}
@@ -224,7 +227,8 @@ export function DeleteCardButton({
             setIsConfirming(true);
             setErrorMessage(null);
           }}
-          className="text-[10px] font-mono font-bold tracking-wider text-neutral-400 hover:text-red-400 transition-colors uppercase underline-offset-4 hover:underline py-1 px-2 rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white cursor-pointer"
+          className="text-[10px] font-mono font-bold tracking-wider hover:text-red-500 transition-colors uppercase underline-offset-4 hover:underline py-1 px-2 rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white cursor-pointer"
+          style={{ color: 'var(--card-muted, #A3A3A3)' }}
         >
           {buttonLabel}
         </button>

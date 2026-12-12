@@ -46,17 +46,30 @@ export function BackupCardPanel({
     return (
       <section
         aria-label="Card Backup Status"
-        className="mt-6 pt-4 border-t border-plug-border flex flex-col items-center text-center"
+        className="mt-6 pt-4 border-t flex flex-col items-center text-center"
+        style={{ borderColor: 'var(--card-border, #27272A)' }}
       >
         <div className="flex items-center gap-1.5 mb-2">
-          <span className="bg-white text-black font-mono text-[10px] font-black px-2.5 py-0.5 rounded-full uppercase tracking-widest">
+          <span
+            className="font-mono text-[10px] font-black px-2.5 py-0.5 rounded-full uppercase tracking-widest"
+            style={{
+              backgroundColor: 'var(--card-pill-bg, #FFFFFF)',
+              color: 'var(--card-pill-fg, #000000)',
+            }}
+          >
             CARD BACKED UP • PROTECTED
           </span>
         </div>
-        <p className="text-xs font-mono font-bold uppercase tracking-wider text-white">
+        <p
+          className="text-xs font-mono font-bold uppercase tracking-wider"
+          style={{ color: 'var(--card-body, #FFFFFF)' }}
+        >
           {linkedAccountText}
         </p>
-        <p className="text-[10px] font-mono uppercase tracking-wider text-plug-muted mt-1 max-w-[280px]">
+        <p
+          className="text-[10px] font-mono uppercase tracking-wider mt-1 max-w-[280px]"
+          style={{ color: 'var(--card-muted, #A1A1AA)' }}
+        >
           Your stamps are safely backed up across browser resets and phone upgrades.
         </p>
       </section>
@@ -174,10 +187,17 @@ export function BackupCardPanel({
   return (
     <section
       aria-label="Card Backup and Recovery"
-      className="mt-6 pt-5 border-t border-plug-border text-left"
+      className="mt-6 pt-5 border-t text-left"
+      style={{ borderColor: 'var(--card-border, #27272A)' }}
     >
       {/* Mode Toggle Buttons */}
-      <div className="flex rounded-xl border border-plug-border bg-plug-black p-1 mb-5">
+      <div
+        className="flex rounded-xl border p-1 mb-5"
+        style={{
+          backgroundColor: 'var(--card-surface, #0A0A0A)',
+          borderColor: 'var(--card-border, #27272A)',
+        }}
+      >
         <button
           type="button"
           onClick={() => {
@@ -185,8 +205,17 @@ export function BackupCardPanel({
             setErrorMessage(null);
             setStatusMessage(null);
           }}
-          className={`flex-1 py-2 px-3 text-[10px] sm:text-xs font-mono font-bold tracking-wider uppercase rounded-lg transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white ${mode === 'backup' ? 'bg-white text-black shadow-sm' : 'text-plug-muted hover:text-white'
-            }`}
+          className="flex-1 py-2 px-3 text-[10px] sm:text-xs font-mono font-bold tracking-wider uppercase rounded-lg transition-opacity focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
+          style={
+            mode === 'backup'
+              ? {
+                  backgroundColor: 'var(--card-pill-bg, #FFFFFF)',
+                  color: 'var(--card-pill-fg, #000000)',
+                }
+              : {
+                  color: 'var(--card-muted, #A1A1AA)',
+                }
+          }
         >
           BACK UP THIS CARD
         </button>
@@ -197,10 +226,17 @@ export function BackupCardPanel({
             setErrorMessage(null);
             setStatusMessage(null);
           }}
-          className={`flex-1 py-2 px-3 text-[10px] sm:text-xs font-mono font-bold tracking-wider uppercase rounded-lg transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white ${mode === 'recover'
-              ? 'bg-white text-black shadow-sm'
-              : 'text-plug-muted hover:text-white'
-            }`}
+          className="flex-1 py-2 px-3 text-[10px] sm:text-xs font-mono font-bold tracking-wider uppercase rounded-lg transition-opacity focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
+          style={
+            mode === 'recover'
+              ? {
+                  backgroundColor: 'var(--card-pill-bg, #FFFFFF)',
+                  color: 'var(--card-pill-fg, #000000)',
+                }
+              : {
+                  color: 'var(--card-muted, #A1A1AA)',
+                }
+          }
         >
           RECOVER EXISTING CARD
         </button>
@@ -211,7 +247,12 @@ export function BackupCardPanel({
         <div
           role="status"
           aria-live="polite"
-          className="mb-4 rounded-xl border border-white/30 bg-plug-elevated p-3 text-xs font-mono text-white text-center leading-relaxed"
+          className="mb-4 rounded-xl border p-3 text-xs font-mono text-center leading-relaxed"
+          style={{
+            backgroundColor: 'var(--card-surface, #1C1C1F)',
+            borderColor: 'var(--card-border, rgba(255,255,255,0.3))',
+            color: 'var(--card-body, #FFFFFF)',
+          }}
         >
           {statusMessage}
         </div>
@@ -222,9 +263,9 @@ export function BackupCardPanel({
         <div
           role="alert"
           aria-live="assertive"
-          className="mb-4 rounded-xl border border-red-500/60 bg-red-950/70 p-3 text-xs font-mono text-red-200 text-center flex flex-col items-center gap-1 leading-relaxed"
+          className="mb-4 rounded-xl border border-red-500/60 bg-red-950/85 p-3 text-xs font-mono text-red-100 text-center flex flex-col items-center gap-1 leading-relaxed"
         >
-          <span className="font-bold text-red-400 uppercase tracking-wide">Notice</span>
+          <span className="font-bold text-red-300 uppercase tracking-wide">Notice</span>
           <p>{errorMessage}</p>
         </div>
       )}
@@ -232,32 +273,46 @@ export function BackupCardPanel({
       {mode === 'backup' ? (
         <div className="space-y-4">
           <div>
-            <h2 className="font-display text-sm font-black uppercase tracking-wider text-white">
+            <h2
+              className="font-display text-sm font-black uppercase tracking-wider"
+              style={{ color: 'var(--card-body, #FFFFFF)' }}
+            >
               BACK UP MY CARD
             </h2>
-            <p className="text-xs font-mono text-plug-muted mt-1 leading-relaxed">
+            <p
+              className="text-xs font-mono mt-1 leading-relaxed"
+              style={{ color: 'var(--card-muted, #A1A1AA)' }}
+            >
               Link Google or Email so your stamps survive clearing your browser or switching phones.
             </p>
           </div>
 
           {/* Mandatory Consent & Privacy Notice Checkbox */}
-          <div className="flex items-start gap-2.5 p-3 rounded-xl bg-plug-elevated/60 border border-plug-border">
+          <div
+            className="flex items-start gap-2.5 p-3 rounded-xl border"
+            style={{
+              backgroundColor: 'var(--card-surface, rgba(28, 28, 31, 0.6))',
+              borderColor: 'var(--card-border, #27272A)',
+            }}
+          >
             <input
               id="backup-consent-checkbox"
               type="checkbox"
               checked={consentChecked}
               onChange={(e) => setConsentChecked(e.target.checked)}
-              className="mt-0.5 h-4 w-4 rounded border-plug-border bg-plug-black text-white accent-white cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
+              className="mt-0.5 h-4 w-4 rounded cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
             />
             <label
               htmlFor="backup-consent-checkbox"
-              className="text-[11px] font-mono text-neutral-300 leading-snug cursor-pointer select-none"
+              className="text-[11px] font-mono leading-snug cursor-pointer select-none"
+              style={{ color: 'var(--card-muted, #D4D4D8)' }}
             >
               I consent to linking my Google or email account to back up my loyalty card in
               accordance with the{' '}
               <Link
                 href={ROUTES.privacy}
-                className="underline text-white hover:text-neutral-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white rounded"
+                className="underline hover:opacity-80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white rounded"
+                style={{ color: 'var(--card-body, #FFFFFF)' }}
               >
                 Privacy Notice
               </Link>
@@ -287,18 +342,22 @@ export function BackupCardPanel({
           </div>
 
           <div className="relative flex py-1 items-center">
-            <div className="flex-grow border-t border-plug-border" />
-            <span className="flex-shrink mx-3 text-[10px] font-mono text-plug-muted uppercase tracking-widest">
+            <div className="flex-grow border-t" style={{ borderColor: 'var(--card-border, #27272A)' }} />
+            <span
+              className="flex-shrink mx-3 text-[10px] font-mono uppercase tracking-widest"
+              style={{ color: 'var(--card-muted, #A1A1AA)' }}
+            >
               OR
             </span>
-            <div className="flex-grow border-t border-plug-border" />
+            <div className="flex-grow border-t" style={{ borderColor: 'var(--card-border, #27272A)' }} />
           </div>
 
           {/* Action 2 — Link Email */}
           <div className="space-y-2">
             <label
               htmlFor="backup-email-input"
-              className="block text-xs font-mono font-bold tracking-wider text-plug-muted uppercase"
+              className="block text-xs font-mono font-bold tracking-wider uppercase"
+              style={{ color: 'var(--card-muted, #A1A1AA)' }}
             >
               Or Back Up with Email
             </label>
@@ -308,13 +367,23 @@ export function BackupCardPanel({
               placeholder="you@example.com"
               value={emailInput}
               onChange={(e) => setEmailInput(e.target.value)}
-              className="w-full rounded-xl border border-plug-border bg-plug-black px-3.5 py-2.5 text-xs font-mono text-white placeholder-neutral-600 transition-colors focus-visible:border-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
+              className="w-full rounded-xl border px-3.5 py-2.5 text-xs font-mono placeholder-neutral-500 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
+              style={{
+                backgroundColor: 'var(--card-surface, #0A0A0A)',
+                borderColor: 'var(--card-border, #27272A)',
+                color: 'var(--card-body, #FFFFFF)',
+              }}
             />
             <button
               type="button"
               disabled={!consentChecked || isSubmitting || !emailInput.trim()}
               onClick={handleEmailBackup}
-              className="w-full py-2.5 px-4 bg-plug-surface text-white font-mono font-bold text-xs tracking-wider uppercase border border-plug-border hover:bg-zinc-800 hover:border-zinc-500 transition-all select-none flex items-center justify-center gap-2 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer active:scale-[0.99] rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-black"
+              className="w-full py-2.5 px-4 font-mono font-bold text-xs tracking-wider uppercase border hover:opacity-90 transition-all select-none flex items-center justify-center gap-2 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer active:scale-[0.99] rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
+              style={{
+                backgroundColor: 'var(--card-elevated, #121214)',
+                borderColor: 'var(--card-border, #27272A)',
+                color: 'var(--card-body, #FFFFFF)',
+              }}
             >
               {isSubmitting ? 'SENDING...' : 'SEND BACKUP LINK'}
             </button>
@@ -323,10 +392,16 @@ export function BackupCardPanel({
       ) : (
         <div className="space-y-4">
           <div>
-            <h2 className="font-display text-sm font-black uppercase tracking-wider text-white">
+            <h2
+              className="font-display text-sm font-black uppercase tracking-wider"
+              style={{ color: 'var(--card-body, #FFFFFF)' }}
+            >
               RECOVER / MERGE CARD
             </h2>
-            <p className="text-xs font-mono text-plug-muted mt-1 leading-relaxed">
+            <p
+              className="text-xs font-mono mt-1 leading-relaxed"
+              style={{ color: 'var(--card-muted, #A1A1AA)' }}
+            >
               Already backed up a card? Sign in below. Any stamps on this device will automatically
               merge into your backed-up card.
             </p>
@@ -354,18 +429,22 @@ export function BackupCardPanel({
           </div>
 
           <div className="relative flex py-1 items-center">
-            <div className="flex-grow border-t border-plug-border" />
-            <span className="flex-shrink mx-3 text-[10px] font-mono text-plug-muted uppercase tracking-widest">
+            <div className="flex-grow border-t" style={{ borderColor: 'var(--card-border, #27272A)' }} />
+            <span
+              className="flex-shrink mx-3 text-[10px] font-mono uppercase tracking-widest"
+              style={{ color: 'var(--card-muted, #A1A1AA)' }}
+            >
               OR
             </span>
-            <div className="flex-grow border-t border-plug-border" />
+            <div className="flex-grow border-t" style={{ borderColor: 'var(--card-border, #27272A)' }} />
           </div>
 
           {/* Recover with Email */}
           <div className="space-y-2">
             <label
               htmlFor="recover-email-input"
-              className="block text-xs font-mono font-bold tracking-wider text-plug-muted uppercase"
+              className="block text-xs font-mono font-bold tracking-wider uppercase"
+              style={{ color: 'var(--card-muted, #A1A1AA)' }}
             >
               Account Email Address
             </label>
@@ -375,7 +454,12 @@ export function BackupCardPanel({
               placeholder="you@example.com"
               value={emailInput}
               onChange={(e) => setEmailInput(e.target.value)}
-              className="w-full rounded-xl border border-plug-border bg-plug-black px-3.5 py-2.5 text-xs font-mono text-white placeholder-neutral-600 transition-colors focus-visible:border-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
+              className="w-full rounded-xl border px-3.5 py-2.5 text-xs font-mono placeholder-neutral-500 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
+              style={{
+                backgroundColor: 'var(--card-surface, #0A0A0A)',
+                borderColor: 'var(--card-border, #27272A)',
+                color: 'var(--card-body, #FFFFFF)',
+              }}
             />
             <TurnstileWidget
               key={widgetKey}
@@ -390,7 +474,12 @@ export function BackupCardPanel({
               type="button"
               disabled={isSubmitting || !emailInput.trim() || !captchaToken}
               onClick={handleEmailRecover}
-              className="w-full py-2.5 px-4 bg-plug-surface text-white font-mono font-bold text-xs tracking-wider uppercase border border-plug-border hover:bg-zinc-800 hover:border-zinc-500 transition-all select-none flex items-center justify-center gap-2 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer active:scale-[0.99] rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-black"
+              className="w-full py-2.5 px-4 font-mono font-bold text-xs tracking-wider uppercase border hover:opacity-90 transition-all select-none flex items-center justify-center gap-2 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer active:scale-[0.99] rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
+              style={{
+                backgroundColor: 'var(--card-elevated, #121214)',
+                borderColor: 'var(--card-border, #27272A)',
+                color: 'var(--card-body, #FFFFFF)',
+              }}
             >
               {isSubmitting ? 'SENDING...' : 'SEND RECOVERY MAGIC LINK'}
             </button>

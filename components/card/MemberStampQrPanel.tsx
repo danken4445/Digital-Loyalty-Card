@@ -48,10 +48,16 @@ export function MemberStampQrPanel({
         <button
           type="button"
           onClick={() => setIsOpen(true)}
-          className="w-full py-2.5 px-4 rounded-xl border border-plug-border bg-plug-elevated/70 hover:bg-plug-elevated text-neutral-300 hover:text-white font-mono text-xs font-semibold flex items-center justify-center gap-2 transition-colors cursor-pointer"
+          className="w-full py-2.5 px-4 rounded-xl border hover:opacity-90 font-mono text-xs font-semibold flex items-center justify-center gap-2 transition-opacity cursor-pointer"
+          style={{
+            backgroundColor: 'var(--card-surface, rgba(28, 28, 31, 0.7))',
+            borderColor: 'var(--card-border, #27272A)',
+            color: 'var(--card-body, #D4D4D8)',
+          }}
         >
           <svg
-            className="h-3.5 w-3.5 text-neutral-400"
+            className="h-3.5 w-3.5"
+            style={{ color: 'var(--card-muted, #A3A3A3)' }}
             viewBox="0 0 24 24"
             fill="none"
             stroke="currentColor"

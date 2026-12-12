@@ -3,8 +3,8 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { BRAND_THEME, SECURITY_CONFIG } from '@/lib/config';
-import { type CustomerCardState, ROUTES } from '@/lib/contracts';
-import { resolveCardTheme } from '@/lib/brand/contrast';
+import { type CustomerCardState, ROUTES, TENANT_ONE_ID } from '@/lib/contracts';
+import { getShopInitials, resolveCardTheme } from '@/lib/brand/contrast';
 import { getCustomerCardState } from '@/lib/auth/customer';
 import { getTenantBySlug } from '@/lib/tenants/context';
 import { DeleteCardButton } from '@/components/card/DeleteCardButton';
@@ -46,7 +46,9 @@ export default async function ShopPrivacyPage({ params }: ShopPrivacyPageProps) 
   }
   const hasCard = Boolean(cardState);
 
-  const logoSrc = theme.logoUrl || BRAND_THEME.assets.logoCircleDark;
+  const logoSrc =
+    theme.logoUrl ?? (tenant.id === TENANT_ONE_ID ? BRAND_THEME.assets.logoCircleDark : null);
+  const shopInitials = getShopInitials(tenant.name);
 
   return (
     <main
@@ -101,16 +103,29 @@ export default async function ShopPrivacyPage({ params }: ShopPrivacyPageProps) 
         <header className="flex flex-col items-center text-center">
           <div
             className="relative w-16 h-16 rounded-full p-1 bg-plug-elevated border border-plug-border flex items-center justify-center overflow-hidden"
-            style={{ borderColor: theme.cardBorder }}
+            style={{
+              backgroundColor: theme.surfaceBg,
+              borderColor: theme.cardBorder,
+              color: theme.textColor,
+            }}
           >
-            <Image
-              src={logoSrc}
-              alt={`${tenant.name} circular logo`}
-              width={60}
-              height={60}
-              priority
-              className="rounded-full object-contain"
-            />
+            {logoSrc ? (
+              <Image
+                src={logoSrc}
+                alt={`${tenant.name} circular logo`}
+                width={60}
+                height={60}
+                priority
+                className="rounded-full object-contain"
+              />
+            ) : (
+              <span
+                aria-label={`${tenant.name} initials`}
+                className="font-display text-xl font-bold uppercase tracking-wider"
+              >
+                {shopInitials}
+              </span>
+            )}
           </div>
 
           <h1 className="font-display text-2xl sm:text-3xl font-black uppercase tracking-wider text-white mt-3">

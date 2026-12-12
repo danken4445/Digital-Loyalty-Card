@@ -120,6 +120,41 @@ export interface TenantSocialLinks {
   tiktok?: SocialPlatformConfig;
 }
 
+export const STANDEE_MODES = ['nfc', 'qr'] as const;
+export type StandeeMode = (typeof STANDEE_MODES)[number];
+
+export const STANDEE_STYLES = ['minimal', 'bold', 'editorial'] as const;
+export type StandeeStyle = (typeof STANDEE_STYLES)[number];
+
+export const STANDEE_SIZES = ['4x6', 'a6'] as const;
+export type StandeeSize = (typeof STANDEE_SIZES)[number];
+
+export const STANDEE_LOGO_MODES = ['badge', 'knockout-light', 'none'] as const;
+export type StandeeLogoMode = (typeof STANDEE_LOGO_MODES)[number];
+
+export interface TenantStandeeConfig {
+  /** Default mode shown when opening the standee studio */
+  defaultMode?: StandeeMode;
+  /** Visual style preset */
+  stylePreset?: StandeeStyle;
+  /** Physical print aspect ratio */
+  sizePreset?: StandeeSize;
+  /** Logo presentation treatment on the standee */
+  logoMode?: StandeeLogoMode;
+  /** Whether to override the shop card's colours with custom standee colours */
+  useCustomColors?: boolean;
+  backgroundColor?: string;
+  textColor?: string;
+  highlightColor?: string;
+  /** Optional copy overrides */
+  nfcHeadline?: string;
+  qrHeadline?: string;
+  subtitle?: string;
+  showDataNotice?: boolean;
+  dataNoticeTitle?: string;
+  dataNoticeBody?: string;
+}
+
 export interface TenantBrand {
   /** Icon printed in each stamp slot; defaults to the coffee cup. */
   stampIcon?: StampIconId;
@@ -138,6 +173,8 @@ export interface TenantBrand {
   socialRewardEnabled?: boolean;
   /** Social media platform channels (Instagram, Facebook, TikTok) */
   socialLinks?: TenantSocialLinks;
+  /** Optional saved counter standee customizations */
+  standee?: TenantStandeeConfig;
 }
 
 export interface TenantPerkConfig {
@@ -1024,6 +1061,8 @@ export const ROUTES = Object.freeze({
     analytics: (slug: string) => `/staff/${encodeURIComponent(slug)}/settings/analytics`,
     /** "My Card → Look": colours, logo, stamp icon, social perk */
     cardLook: (slug: string) => `/staff/${encodeURIComponent(slug)}/settings/brand`,
+    /** "My Card → Counter standee": printable NFC Tap & QR Scan counter standee generator */
+    standee: (slug: string) => `/staff/${encodeURIComponent(slug)}/settings/standee`,
     tapCards: (slug: string) => `/staff/${encodeURIComponent(slug)}/settings/tags`,
     team: (slug: string) => `/staff/${encodeURIComponent(slug)}/settings/staff`,
     exportData: (slug: string) => `/staff/${encodeURIComponent(slug)}/settings/export`,

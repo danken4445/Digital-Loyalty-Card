@@ -51,6 +51,8 @@ Labels follow the ODYSSEY Brand Bible v1.0: APPROVED (supplied artwork), PROPOSE
 | `icons/odyssey-favicon.svg` | PROPOSED | Favicon, simplified D-and-sail. Requires approval before use. |
 | `icons/odyssey-favicon-16.png` | PROPOSED | Favicon 16px. Requires approval before use. |
 | `icons/odyssey-favicon-32.png` | PROPOSED | Favicon 32px. Requires approval before use. |
+| `og/odyssey-og-card.svg` | PROPOSED | Open Graph / social link preview card master (1200x630). |
+| `og/odyssey-og-card.png` | PROPOSED | Open Graph / social link preview card PNG (1200x630, RGB, no alpha). |
 | `preview/odyssey-loyalty-preview-sheet.svg` | PROPOSED | Preview sheet (labels are live text; artwork is outlined). |
 | `preview/odyssey-loyalty-preview-sheet.png` | PROPOSED | PNG render of the preview sheet, for review only. |
 | `STATUS.md` | PROPOSED | This manifest. |

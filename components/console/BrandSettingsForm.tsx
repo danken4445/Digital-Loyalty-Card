@@ -1,8 +1,9 @@
 'use client';
 
-import React, { useId, useState } from 'react';
+import React, { useEffect, useId, useState } from 'react';
 import Image from 'next/image';
 import { getContrastRatio, resolveCardTheme } from '@/lib/brand/contrast';
+import { analyzeLogoImage, type LogoPaletteResult } from '@/lib/brand/logoPalette';
 import { FacebookGlyph, InstagramGlyph, TikTokGlyph } from '@/components/card/SocialGlyphs';
 import { StampIcon, STAMP_ICON_LABELS } from '@/components/card/StampIcon';
 import {
@@ -29,6 +30,8 @@ export interface BrandSettingsFormProps {
   mode?: 'full' | 'basics';
   onSaved?: () => void;
   saveLabel?: string;
+  /** Optional pre-extracted logo palette (also used by SSR/unit tests). */
+  initialLogoPalette?: LogoPaletteResult | null;
 }
 
 /** Ready-made colour pairs that are always readable, so owners rarely need a colour picker. */
@@ -193,6 +196,7 @@ export function BrandSettingsForm({
   mode = 'full',
   onSaved,
   saveLabel = 'Save changes',
+  initialLogoPalette = null,
 }: BrandSettingsFormProps) {
   const [primaryColor, setPrimaryColor] = useState(initialBrand.primaryColor || '#0A0A0A');
   const [accentColor, setAccentColor] = useState(initialBrand.accentColor || '#FFFFFF');
@@ -200,6 +204,10 @@ export function BrandSettingsForm({
   const [logoUrl, setLogoUrl] = useState(initialBrand.logoUrl || '');
   const [cardArtUrl, setCardArtUrl] = useState(initialBrand.cardArtUrl || '');
   const [stampIcon, setStampIcon] = useState<StampIconId>(initialBrand.stampIcon ?? DEFAULT_STAMP_ICON);
+
+  const [logoPalette, setLogoPalette] = useState<LogoPaletteResult | null>(initialLogoPalette);
+  const [isAnalyzingLogo, setIsAnalyzingLogo] = useState<boolean>(false);
+  const [autoAppliedUndo, setAutoAppliedUndo] = useState<{ primary: string; accent: string } | null>(null);
 
   const initialSocial = initialBrand.socialLinks ?? {};
   const [socialRewardEnabled, setSocialRewardEnabled] = useState<boolean>(
@@ -227,6 +235,28 @@ export function BrandSettingsForm({
   const facebookEnabledId = useId();
   const tiktokEnabledId = useId();
 
+  // Populate "From your logo" presets from an already-saved logo on initial load without overwriting saved colors
+  useEffect(() => {
+    const savedLogo = initialBrand.logoUrl?.trim();
+    if (initialLogoPalette || !savedLogo) return;
+    let cancelled = false;
+    setIsAnalyzingLogo(true);
+    analyzeLogoImage(savedLogo)
+      .then((extracted) => {
+        if (!cancelled && extracted) {
+          setLogoPalette(extracted);
+        }
+      })
+      .finally(() => {
+        if (!cancelled) {
+          setIsAnalyzingLogo(false);
+        }
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [initialBrand.logoUrl, initialLogoPalette]);
+
   const currentBrand: TenantBrand = {
     primaryColor,
     accentColor,
@@ -245,9 +275,23 @@ export function BrandSettingsForm({
 
   const theme = resolveCardTheme(currentBrand);
   const isHardToRead = !theme.passesAA || getContrastRatio(theme.accentColor, theme.primaryColor) < READABLE_RATIO;
-  const activePreset = COLOUR_PRESETS.find(
-    (p) => p.primary === primaryColor.toUpperCase() && p.accent === accentColor.toUpperCase(),
+  const normalizedPrimary = primaryColor.toUpperCase();
+  const normalizedAccent = accentColor.toUpperCase();
+
+  const activeLogoPreset = logoPalette?.presets.find(
+    (p) => p.primary.toUpperCase() === normalizedPrimary && p.accent.toUpperCase() === normalizedAccent,
   );
+  const activePreset = COLOUR_PRESETS.find(
+    (p) => p.primary === normalizedPrimary && p.accent === normalizedAccent,
+  );
+
+  function applyColorPair(nextPrimary: string, nextAccent: string, clearUndo = true) {
+    setPrimaryColor(nextPrimary.toUpperCase());
+    setAccentColor(nextAccent.toUpperCase());
+    if (clearUndo) {
+      setAutoAppliedUndo(null);
+    }
+  }
 
   async function handleFileUpload(file: File, kind: 'logo' | 'card-art') {
     const ext = file.name.split('.').pop()?.toLowerCase();
@@ -264,17 +308,30 @@ export function BrandSettingsForm({
       return;
     }
 
-    if (kind === 'logo') setIsUploadingLogo(true);
-    else setIsUploadingArt(true);
+    if (kind === 'logo') {
+      setIsUploadingLogo(true);
+      setIsAnalyzingLogo(true);
+    } else {
+      setIsUploadingArt(true);
+    }
     setFeedback(null);
+
+    const previousColors = { primary: primaryColor, accent: accentColor };
+
+    // Extract palette directly from the dropped File right in the browser (fast & immune to storage CORS)
+    const palettePromise =
+      kind === 'logo' ? analyzeLogoImage(file) : Promise.resolve<LogoPaletteResult | null>(null);
 
     try {
       const supabase = createSupabaseBrowserClient();
       const filePath = `${tenantId}/${kind}.${ext}`;
 
-      const { error: uploadErr } = await supabase.storage
-        .from('tenant-brand')
-        .upload(filePath, file, { upsert: true, cacheControl: '3600' });
+      const [{ error: uploadErr }, extractedPalette] = await Promise.all([
+        supabase.storage
+          .from('tenant-brand')
+          .upload(filePath, file, { upsert: true, cacheControl: '3600' }),
+        palettePromise,
+      ]);
 
       if (uploadErr) {
         setFeedback({ type: 'error', message: "The picture didn't upload. Please try again." });
@@ -282,8 +339,29 @@ export function BrandSettingsForm({
       }
 
       const { data: publicUrlData } = supabase.storage.from('tenant-brand').getPublicUrl(filePath);
-      if (kind === 'logo') setLogoUrl(publicUrlData.publicUrl);
-      else setCardArtUrl(publicUrlData.publicUrl);
+      if (kind === 'logo') {
+        // Append cache-busting query if not already present so replaced logos refresh immediately
+        setLogoUrl(publicUrlData.publicUrl);
+        if (extractedPalette && extractedPalette.presets.length > 0) {
+          setLogoPalette(extractedPalette);
+          const topPreset = extractedPalette.presets[0]!;
+          const changed =
+            topPreset.primary.toUpperCase() !== previousColors.primary.toUpperCase() ||
+            topPreset.accent.toUpperCase() !== previousColors.accent.toUpperCase();
+          if (changed) {
+            setAutoAppliedUndo(previousColors);
+          }
+          setPrimaryColor(topPreset.primary.toUpperCase());
+          setAccentColor(topPreset.accent.toUpperCase());
+          setFeedback({
+            type: 'success',
+            message: 'Logo added and card colours matched to your logo. Remember to save.',
+          });
+          return;
+        }
+      } else {
+        setCardArtUrl(publicUrlData.publicUrl);
+      }
 
       setFeedback({
         type: 'success',
@@ -292,8 +370,12 @@ export function BrandSettingsForm({
     } catch {
       setFeedback({ type: 'error', message: "The picture didn't upload. Please try again." });
     } finally {
-      if (kind === 'logo') setIsUploadingLogo(false);
-      else setIsUploadingArt(false);
+      if (kind === 'logo') {
+        setIsUploadingLogo(false);
+        setIsAnalyzingLogo(false);
+      } else {
+        setIsUploadingArt(false);
+      }
     }
   }
 
@@ -318,6 +400,7 @@ export function BrandSettingsForm({
           message: !body.ok ? body.message : "Your changes weren't saved. Please try again.",
         });
       } else {
+        setAutoAppliedUndo(null);
         setFeedback({ type: 'success', message: 'Saved. Your card is updated on customers’ phones.' });
         onSaved?.();
       }
@@ -342,14 +425,88 @@ export function BrandSettingsForm({
               uploading={isUploadingLogo}
               disabled={!canManage}
               onFile={(file) => handleFileUpload(file, 'logo')}
-              onClear={() => setLogoUrl('')}
+              onClear={() => {
+                setLogoUrl('');
+                setLogoPalette(null);
+                setAutoAppliedUndo(null);
+              }}
             />
           </Panel>
 
           <Panel title="Colours" description="Pick a style. You can fine-tune it below.">
+            {isAnalyzingLogo && !logoPalette && (
+              <p role="status" className="mb-3 text-xs text-neutral-400">
+                Reading colours from your logo…
+              </p>
+            )}
+
+            {logoPalette && logoPalette.presets.length > 0 && (
+              <div className="mb-5 rounded-xl border border-neutral-800 bg-black/40 p-3">
+                <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex items-center gap-2">
+                    <span className="text-xs font-semibold uppercase tracking-wider text-neutral-200">
+                      From your logo
+                    </span>
+                    <span className="rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 text-[10px] font-semibold text-emerald-300">
+                      Auto-matched
+                    </span>
+                  </div>
+                  {autoAppliedUndo && canManage && (
+                    <button
+                      type="button"
+                      onClick={() => applyColorPair(autoAppliedUndo.primary, autoAppliedUndo.accent)}
+                      className="text-xs font-medium text-neutral-400 underline underline-offset-2 hover:text-white"
+                    >
+                      Undo colour change
+                    </button>
+                  )}
+                </div>
+
+                <div
+                  className="grid grid-cols-2 gap-2 sm:grid-cols-4"
+                  role="radiogroup"
+                  aria-label="Colours from your logo"
+                >
+                  {logoPalette.presets.map((p) => {
+                    const selected = activeLogoPreset?.id === p.id;
+                    return (
+                      <button
+                        key={p.id}
+                        type="button"
+                        role="radio"
+                        aria-checked={selected}
+                        disabled={!canManage}
+                        onClick={() => applyColorPair(p.primary, p.accent)}
+                        className={`flex min-h-14 min-w-0 flex-col items-start gap-1.5 rounded-xl border p-2 text-left text-sm transition-colors disabled:opacity-50 sm:flex-row sm:items-center sm:gap-2 ${
+                          selected
+                            ? 'border-white bg-white/10 text-white'
+                            : 'border-plug-border text-neutral-300 hover:border-neutral-500'
+                        }`}
+                      >
+                        <span
+                          className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-white/15 text-xs font-bold"
+                          style={{ backgroundColor: p.primary, color: p.accent }}
+                          aria-hidden="true"
+                        >
+                          Aa
+                        </span>
+                        <span className="min-w-0 leading-tight">{p.name}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+
+            {logoPalette && logoPalette.presets.length > 0 && (
+              <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-plug-muted">
+                Classic presets
+              </p>
+            )}
+
             <div className="grid grid-cols-2 gap-2 sm:grid-cols-4" role="radiogroup" aria-label="Colour style">
               {COLOUR_PRESETS.map((p) => {
-                const selected = activePreset?.name === p.name;
+                const selected = !activeLogoPreset && activePreset?.name === p.name;
                 return (
                   <button
                     key={p.name}
@@ -357,11 +514,8 @@ export function BrandSettingsForm({
                     role="radio"
                     aria-checked={selected}
                     disabled={!canManage}
-                    onClick={() => {
-                      setPrimaryColor(p.primary);
-                      setAccentColor(p.accent);
-                    }}
-                    className={`flex min-h-14 min-w-0 flex-col items-start gap-1.5 rounded-xl border p-2 text-left text-sm sm:flex-row sm:items-center sm:gap-2 transition-colors disabled:opacity-50 ${
+                    onClick={() => applyColorPair(p.primary, p.accent)}
+                    className={`flex min-h-14 min-w-0 flex-col items-start gap-1.5 rounded-xl border p-2 text-left text-sm transition-colors disabled:opacity-50 sm:flex-row sm:items-center sm:gap-2 ${
                       selected ? 'border-white bg-white/10 text-white' : 'border-plug-border text-neutral-300 hover:border-neutral-500'
                     }`}
                   >
@@ -378,29 +532,96 @@ export function BrandSettingsForm({
               })}
             </div>
 
-            <div className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4">
-              <label htmlFor={primaryColorId} className="flex items-center gap-3 text-sm text-neutral-300">
-                <input
-                  id={primaryColorId}
-                  type="color"
-                  value={primaryColor}
-                  disabled={!canManage}
-                  onChange={(e) => setPrimaryColor(e.target.value.toUpperCase())}
-                  className="h-11 w-11 shrink-0 cursor-pointer rounded-lg border border-neutral-700 bg-black p-0.5"
-                />
-                Background
-              </label>
-              <label htmlFor={accentColorId} className="flex items-center gap-3 text-sm text-neutral-300">
-                <input
-                  id={accentColorId}
-                  type="color"
-                  value={accentColor}
-                  disabled={!canManage}
-                  onChange={(e) => setAccentColor(e.target.value.toUpperCase())}
-                  className="h-11 w-11 shrink-0 cursor-pointer rounded-lg border border-neutral-700 bg-black p-0.5"
-                />
-                Text &amp; stamps
-              </label>
+            <div className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <div className="space-y-2">
+                <label htmlFor={primaryColorId} className="flex items-center gap-3 text-sm text-neutral-300">
+                  <input
+                    id={primaryColorId}
+                    type="color"
+                    value={primaryColor}
+                    disabled={!canManage}
+                    onChange={(e) => {
+                      setPrimaryColor(e.target.value.toUpperCase());
+                      setAutoAppliedUndo(null);
+                    }}
+                    className="h-11 w-11 shrink-0 cursor-pointer rounded-lg border border-neutral-700 bg-black p-0.5"
+                  />
+                  <span>
+                    <span className="block font-medium text-neutral-200">Background</span>
+                    <span className="font-mono text-xs text-plug-muted">{normalizedPrimary}</span>
+                  </span>
+                </label>
+
+                {logoPalette && logoPalette.swatches.length > 0 && (
+                  <div className="flex flex-wrap items-center gap-1.5 pt-0.5" aria-label="Logo colours for background">
+                    {logoPalette.swatches.map((hex) => {
+                      const isActive = normalizedPrimary === hex.toUpperCase();
+                      return (
+                        <button
+                          key={`bg-${hex}`}
+                          type="button"
+                          disabled={!canManage}
+                          title={`Use ${hex} as background`}
+                          aria-label={`Use logo colour ${hex} for background`}
+                          onClick={() => {
+                            setPrimaryColor(hex.toUpperCase());
+                            setAutoAppliedUndo(null);
+                          }}
+                          className={`h-6 w-6 rounded-full border transition-transform hover:scale-110 disabled:opacity-50 ${
+                            isActive ? ' scale-110 border-white ring-2 ring-white/50' : 'border-white/25'
+                          }`}
+                          style={{ backgroundColor: hex }}
+                        />
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+
+              <div className="space-y-2">
+                <label htmlFor={accentColorId} className="flex items-center gap-3 text-sm text-neutral-300">
+                  <input
+                    id={accentColorId}
+                    type="color"
+                    value={accentColor}
+                    disabled={!canManage}
+                    onChange={(e) => {
+                      setAccentColor(e.target.value.toUpperCase());
+                      setAutoAppliedUndo(null);
+                    }}
+                    className="h-11 w-11 shrink-0 cursor-pointer rounded-lg border border-neutral-700 bg-black p-0.5"
+                  />
+                  <span>
+                    <span className="block font-medium text-neutral-200">Text &amp; stamps</span>
+                    <span className="font-mono text-xs text-plug-muted">{normalizedAccent}</span>
+                  </span>
+                </label>
+
+                {logoPalette && logoPalette.swatches.length > 0 && (
+                  <div className="flex flex-wrap items-center gap-1.5 pt-0.5" aria-label="Logo colours for text and stamps">
+                    {logoPalette.swatches.map((hex) => {
+                      const isActive = normalizedAccent === hex.toUpperCase();
+                      return (
+                        <button
+                          key={`fg-${hex}`}
+                          type="button"
+                          disabled={!canManage}
+                          title={`Use ${hex} for text & stamps`}
+                          aria-label={`Use logo colour ${hex} for text and stamps`}
+                          onClick={() => {
+                            setAccentColor(hex.toUpperCase());
+                            setAutoAppliedUndo(null);
+                          }}
+                          className={`h-6 w-6 rounded-full border transition-transform hover:scale-110 disabled:opacity-50 ${
+                            isActive ? 'scale-110 border-white ring-2 ring-white/50' : 'border-white/25'
+                          }`}
+                          style={{ backgroundColor: hex }}
+                        />
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
             </div>
 
             {isHardToRead && (
@@ -409,7 +630,10 @@ export function BrandSettingsForm({
                 {canManage && (
                   <button
                     type="button"
-                    onClick={() => setAccentColor(readableAccentFor(primaryColor))}
+                    onClick={() => {
+                      setAccentColor(readableAccentFor(primaryColor));
+                      setAutoAppliedUndo(null);
+                    }}
                     className="inline-flex min-h-10 items-center rounded-full bg-amber-400 px-4 font-semibold text-plug-black hover:bg-amber-300"
                   >
                     Fix it for me

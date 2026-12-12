@@ -49,6 +49,11 @@ export default async function MoreSettingsPage({ params }: MorePageProps) {
         ]
       : []),
     {
+      title: 'Counter standee graphic',
+      description: 'Generate a printable NFC Tap or QR Scan standee in your shop’s colours.',
+      href: ROUTES.staff.standee(slug),
+    },
+    {
       title: 'Stamp limits',
       description: 'How often customers can collect stamps (in My Card → Reward → Advanced).',
       href: ROUTES.staff.settings(slug),

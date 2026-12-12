@@ -144,6 +144,30 @@ for (const size of ICONS.favicon.sizes) {
   write(`icons/odyssey-favicon-${size}.png`, renderPng(fav, size), 'PROPOSED', `Favicon ${size}px. Requires approval before use.`);
 }
 
+/* ------------------------------------------- 3b. Open Graph / Social card */
+{
+  const OG_W = 1200;
+  const OG_H = 630;
+  const ogArt = composeLogo('lockup-stacked', 'reverse');
+  // Fit comfortably inside the center 630x630 square so both 1.91:1 embeds and square/compact chat previews never clip the lockup.
+  const targetH = 380;
+  const sc = targetH / ogArt.height;
+  const ox = (OG_W - ogArt.width * sc) / 2;
+  const oy = (OG_H - ogArt.height * sc) / 2;
+  const ogSvg = [
+    statusComment('PROPOSED', 'Open Graph / social link preview card (1200x630), reverse stacked lockup on Odyssey Navy.'),
+    `<svg xmlns="http://www.w3.org/2000/svg" width="${OG_W}" height="${OG_H}" viewBox="0 0 ${OG_W} ${OG_H}" role="img" aria-label="ODYSSEY Loyalty Card">`,
+    `<rect width="${OG_W}" height="${OG_H}" fill="${COLORS.navy}"/>`,
+    `<g transform="translate(${ox.toFixed(2)} ${oy.toFixed(2)}) scale(${sc.toFixed(6)})">`,
+    artworkBody(ogArt),
+    `</g>`,
+    `</svg>`,
+    '',
+  ].join('\n');
+  write('og/odyssey-og-card.svg', ogSvg, 'PROPOSED', 'Open Graph / social link preview card master (1200x630).');
+  write('og/odyssey-og-card.png', renderPng(ogSvg, OG_W, true), 'PROPOSED', 'Open Graph / social link preview card PNG (1200x630, RGB, no alpha).');
+}
+
 /* -------------------------------------------------------- 4. Preview sheet */
 interface Bg {
   name: string;

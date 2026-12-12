@@ -281,23 +281,24 @@ describe('Phase 13 Task 4: Collectible /wallet Stack & Wallet-Level Backup', () 
     });
   });
 
-  describe('wallet_empty_renders_mascot_and_copy', () => {
-    it('renders clean empty state with restored mascot illustration and friendly zero-state copy when signed out', async () => {
+  describe('wallet_empty_renders_platform_branding_and_copy', () => {
+    it('renders tenant-neutral empty state with ODYSSEY platform logo and friendly zero-state copy when signed out', async () => {
       vi.mocked(getVerifiedUser).mockResolvedValue(null);
 
       const html = renderToStaticMarkup(
         await WalletPage({ searchParams: Promise.resolve({}) }),
       );
 
-      // Restored mascot illustration
-      expect(html).toContain('/brand/mascot-full.png');
+      // Tenant-neutral ODYSSEY platform emblem (no shop-specific mascot)
+      expect(html).toContain('aria-label="ODYSSEY logo"');
+      expect(html).not.toContain('/brand/mascot-full.png');
 
       // Friendly zero-state copy
       expect(html).toContain('Your loyalty wallet');
       expect(html).toMatch(/each shop|add it here|No cards/i);
     });
 
-    it('renders clean empty state with mascot when signed in but holding 0 cards', async () => {
+    it('renders tenant-neutral empty state with ODYSSEY platform logo when signed in but holding 0 cards', async () => {
       vi.mocked(getVerifiedUser).mockResolvedValue({
         id: 'cust-empty',
         is_anonymous: true,
@@ -309,8 +310,9 @@ describe('Phase 13 Task 4: Collectible /wallet Stack & Wallet-Level Backup', () 
         await WalletPage({ searchParams: Promise.resolve({}) }),
       );
 
-      // Restored mascot illustration
-      expect(html).toContain('/brand/mascot-full.png');
+      // Tenant-neutral ODYSSEY platform emblem (no shop-specific mascot)
+      expect(html).toContain('aria-label="ODYSSEY logo"');
+      expect(html).not.toContain('/brand/mascot-full.png');
 
       // Friendly zero-state copy
       expect(html).toMatch(/No cards/i);

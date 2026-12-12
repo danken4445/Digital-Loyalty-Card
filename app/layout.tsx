@@ -37,7 +37,11 @@ const odysseyBody = Inter({
   fallback: ['system-ui', 'Arial', 'sans-serif'],
 });
 
+const siteUrl =
+  process.env.NEXT_PUBLIC_SITE_URL || 'https://digital-loyalty-card.danken4445.workers.dev';
+
 export const metadata: Metadata = {
+  metadataBase: new URL(siteUrl),
   title: {
     default: PLATFORM_CONFIG.name,
     template: `%s | ${PLATFORM_CONFIG.name}`,
@@ -50,6 +54,26 @@ export const metadata: Metadata = {
       { url: PLATFORM_CONFIG.assets.iconLarge, type: 'image/png', sizes: '512x512' },
     ],
     apple: { url: PLATFORM_CONFIG.assets.appleIcon, sizes: '180x180' },
+  },
+  openGraph: {
+    type: 'website',
+    siteName: PLATFORM_CONFIG.name,
+    title: PLATFORM_CONFIG.name,
+    description: PLATFORM_CONFIG.tagline,
+    images: [
+      {
+        url: PLATFORM_CONFIG.assets.ogImage,
+        width: 1200,
+        height: 630,
+        alt: PLATFORM_CONFIG.name,
+      },
+    ],
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title: PLATFORM_CONFIG.name,
+    description: PLATFORM_CONFIG.tagline,
+    images: [PLATFORM_CONFIG.assets.ogImage],
   },
 };
 

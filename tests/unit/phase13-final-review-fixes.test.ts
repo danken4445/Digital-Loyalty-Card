@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_LOGO_URL, resolveCardTheme } from '@/lib/brand/contrast';
+import { resolveCardTheme } from '@/lib/brand/contrast';
 import type { TenantBrand } from '@/lib/contracts';
 
 const root = path.resolve(__dirname, '../..');
@@ -29,7 +29,7 @@ describe('Phase 13 final review: tenant image URLs', () => {
   ])('falls back for unsafe or unsupported image URL %s', (url) => {
     const theme = resolveCardTheme({ logoUrl: url, cardArtUrl: url } as TenantBrand);
 
-    expect(theme.logoUrl).toBe(DEFAULT_LOGO_URL);
+    expect(theme.logoUrl).toBeNull();
     expect(theme.cardArtUrl).toBeNull();
   });
 });

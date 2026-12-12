@@ -1,5 +1,6 @@
 import type { CSSProperties } from 'react';
 import { StampIcon } from '@/components/card/StampIcon';
+import { DEFAULT_CARD_PALETTE, type DerivedCardPalette } from '@/lib/brand/contrast';
 import { STAMP_RULES } from '@/lib/config';
 import { DEFAULT_STAMP_ICON, type StampIconId } from '@/lib/contracts';
 import { calculateStampProgress } from '@/lib/rules/display';
@@ -22,6 +23,8 @@ export interface StampGridProps {
   milestoneLabel?: string | null;
   /** Icon printed in each stamp slot; defaults to the coffee cup. */
   stampIcon?: StampIconId;
+  /** Adaptive card palette so stamp counts, empty circles, and reward rings stay legible on light and custom cards. */
+  palette?: DerivedCardPalette;
 }
 
 /**
@@ -88,6 +91,7 @@ export function StampGrid({
   milestoneStep = STAMP_RULES.milestoneStep,
   milestoneLabel = '50% OFF',
   stampIcon = DEFAULT_STAMP_ICON,
+  palette = DEFAULT_CARD_PALETTE,
 }: StampGridProps) {
   const progress = calculateStampProgress(availableStamps, rewardThreshold);
   const slots = Array.from({ length: rewardThreshold }, (_, index) => index + 1);
@@ -105,7 +109,8 @@ export function StampGrid({
           aria-valuemin={0}
           aria-valuemax={progress.rewardThreshold}
           aria-valuetext={`${progress.clampedStamps} of ${progress.rewardThreshold} stamps`}
-          className="font-display font-bold leading-none text-white flex items-baseline"
+          className="font-display font-bold leading-none flex items-baseline"
+          style={{ color: palette.ink }}
         >
           {/* overflow-hidden clips the rolling digit so it appears to tick up from below */}
           <span className="inline-block overflow-hidden text-5xl">
@@ -113,12 +118,15 @@ export function StampGrid({
               {progress.clampedStamps}
             </span>
           </span>
-          <span className="text-2xl text-plug-muted ml-1">/{progress.rewardThreshold}</span>
+          <span className="text-2xl ml-1" style={{ color: palette.mutedInk }}>
+            /{progress.rewardThreshold}
+          </span>
         </div>
         <p
           className={`text-sm text-right leading-snug max-w-[12rem] pb-1 ${
-            progress.isRewardReady ? 'text-white font-semibold' : 'text-neutral-300'
+            progress.isRewardReady ? 'font-semibold' : ''
           }`}
+          style={{ color: progress.isRewardReady ? palette.ink : palette.mutedInk }}
         >
           {progress.progressText}
         </p>
@@ -133,6 +141,8 @@ export function StampGrid({
           const stampStyle = {
             '--stamp-tilt': `${tilt}deg`,
             transform: `rotate(${tilt}deg)`,
+            backgroundColor: palette.stampFilledBg,
+            color: palette.stampFilledFg,
           } as CSSProperties;
 
           return (
@@ -145,10 +155,20 @@ export function StampGrid({
               <span
                 aria-hidden="true"
                 className={`absolute inset-0 rounded-full flex items-center justify-center text-center ${
-                  printedText
-                    ? 'border-2 border-dashed border-white/60 text-white'
-                    : 'border border-plug-border bg-plug-elevated/60 text-zinc-600'
+                  printedText ? 'border-2 border-dashed' : 'border'
                 }`}
+                style={
+                  printedText
+                    ? {
+                        borderColor: palette.rewardSlotBorder,
+                        color: palette.rewardSlotFg,
+                      }
+                    : {
+                        backgroundColor: palette.stampEmptyBg,
+                        borderColor: palette.stampEmptyBorder,
+                        color: palette.stampEmptyFg,
+                      }
+                }
               >
                 {printedText ? (
                   <span className="font-display font-bold text-[11px] leading-[1.05] px-1">
@@ -163,7 +183,7 @@ export function StampGrid({
                 <span
                   aria-hidden="true"
                   style={stampStyle}
-                  className={`absolute inset-0 rounded-full bg-white text-plug-black flex items-center justify-center text-center ${
+                  className={`absolute inset-0 rounded-full flex items-center justify-center text-center ${
                     isJustStamped ? 'stamp-slam' : ''
                   }`}
                 >
@@ -180,7 +200,8 @@ export function StampGrid({
               {isJustStamped && (
                 <span
                   aria-hidden="true"
-                  className="stamp-ink-ring absolute inset-0 rounded-full border-2 border-white pointer-events-none"
+                  className="stamp-ink-ring absolute inset-0 rounded-full border-2 pointer-events-none"
+                  style={{ borderColor: palette.stampFilledBg }}
                 />
               )}
 
@@ -197,9 +218,10 @@ export function StampGrid({
                           '--bean-x': `${x}px`,
                           '--bean-y': `${y}px`,
                           '--bean-spin': `${spin}deg`,
+                          backgroundColor: palette.stampFilledBg,
                         } as CSSProperties
                       }
-                      className="absolute w-1.5 h-2.5 rounded-full bg-white"
+                      className="absolute w-1.5 h-2.5 rounded-full"
                     />
                   ))}
                 </span>
@@ -213,9 +235,13 @@ export function StampGrid({
         <div
           role="note"
           aria-label="First visit tip"
-          className="mt-4 rounded-xl border border-dashed border-plug-border px-4 py-3"
+          className="mt-4 rounded-xl border border-dashed px-4 py-3"
+          style={{
+            borderColor: palette.border,
+            backgroundColor: palette.surface,
+          }}
         >
-          <p className="text-sm text-neutral-300 leading-relaxed">
+          <p className="text-sm leading-relaxed" style={{ color: palette.mutedInk }}>
             0 stamps collected yet. When you order, ask the staff to tap their card on your phone.
           </p>
         </div>
