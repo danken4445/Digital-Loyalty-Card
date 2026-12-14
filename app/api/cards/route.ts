@@ -95,10 +95,13 @@ export async function POST(
 
     const shopPath = ROUTES.shop(tenant.slug);
     if (addData === 'tenant-unavailable') {
-      return NextResponse.json<ApiResponse<AddCardResponse>>({
-        ok: true,
-        data: { result: addData, redirectTo: shopPath },
-      });
+      return NextResponse.json<ApiResponse<AddCardResponse>>(
+        {
+          ok: true,
+          data: { result: addData, redirectTo: shopPath },
+        },
+        { headers: { 'Cache-Control': 'no-store' } },
+      );
     }
 
     let stampResult: StampResultCode | undefined;
@@ -135,18 +138,21 @@ export async function POST(
       }
     }
 
-    return NextResponse.json<ApiResponse<AddCardResponse>>({
-      ok: true,
-      data: {
-        result: addData,
-        ...(stampResult ? { stampResult } : {}),
-        // A tag from another shop acted on that shop's card, so its result must not show on this page.
-        redirectTo:
-          stampResult && !stampedOtherShop
-            ? ROUTES.shopWithResult(tenant.slug, stampResult)
-            : shopPath,
+    return NextResponse.json<ApiResponse<AddCardResponse>>(
+      {
+        ok: true,
+        data: {
+          result: addData,
+          ...(stampResult ? { stampResult } : {}),
+          // A tag from another shop acted on that shop's card, so its result must not show on this page.
+          redirectTo:
+            stampResult && !stampedOtherShop
+              ? ROUTES.shopWithResult(tenant.slug, stampResult)
+              : shopPath,
+        },
       },
-    });
+      { headers: { 'Cache-Control': 'no-store' } },
+    );
   } catch {
     return fail(500, 'internal_error', 'Unable to add this card.');
   }

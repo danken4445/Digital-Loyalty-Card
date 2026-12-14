@@ -2,7 +2,6 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
 import {
   ROUTES,
   type AddCardRequest,
@@ -36,7 +35,6 @@ export function AddCardPanel({
   mirrorM,
   isSuspended = false,
 }: AddCardPanelProps) {
-  const router = useRouter();
   const [isLoading, setIsLoading] = useState<boolean>(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
@@ -83,8 +81,7 @@ export function AddCardPanel({
 
       const separator = json.data.redirectTo.includes('?') ? '&' : '?';
       const redirectWithAdded = `${json.data.redirectTo}${separator}added=1`;
-      router.replace(redirectWithAdded);
-      router.refresh();
+      window.location.assign(redirectWithAdded);
     } catch {
       setErrorMessage('Network connection error. Please try again.');
       setIsLoading(false);

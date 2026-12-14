@@ -2,6 +2,8 @@ import type { CSSProperties } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
+
+export const dynamic = 'force-dynamic';
 import { BRAND_THEME, SHOP_CONFIG, STAMP_RULES } from '@/lib/config';
 import {
   isStampResultCode,

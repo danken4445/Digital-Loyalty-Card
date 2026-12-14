@@ -1,7 +1,6 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { useRouter } from 'next/navigation';
 import { ROUTES, type ApiResponse, type ClaimStampResponse } from '@/lib/contracts';
 import { scrubUrlSearchParams } from '@/lib/nfc/scrubUrl';
 import { createSupabaseBrowserClient } from '@/lib/supabase/client';
@@ -23,7 +22,6 @@ export function GetCardButton({
   mirrorM,
   returnTo = ROUTES.card,
 }: GetCardButtonProps) {
-  const router = useRouter();
   const [captchaToken, setCaptchaToken] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState<boolean>(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
@@ -106,8 +104,7 @@ export function GetCardButton({
             if (claimResponse.ok) {
               const claimJson = (await claimResponse.json()) as ApiResponse<ClaimStampResponse>;
               if (claimJson.ok && claimJson.data?.redirectTo) {
-                router.replace(claimJson.data.redirectTo);
-                router.refresh();
+                window.location.assign(claimJson.data.redirectTo);
                 return;
               }
             }
@@ -116,9 +113,10 @@ export function GetCardButton({
           }
         }
 
-        router.replace(returnTo);
+        window.location.assign(returnTo);
+        return;
       }
-      router.refresh();
+      window.location.assign(window.location.href);
     } catch (err: unknown) {
       const message =
         err instanceof Error
