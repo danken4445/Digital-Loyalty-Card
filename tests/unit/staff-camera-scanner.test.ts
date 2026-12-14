@@ -44,8 +44,9 @@ describe('Staff Camera QR Scanner', () => {
 
       expect(html).toContain('Customer Reward Redemption');
       expect(html).toContain('for="redeem-token-input"');
-      expect(html).toContain('Customer Redemption Token (Scan or Paste)');
-      expect(html).toContain('Verify Token &amp; Check Balance');
+      expect(html).toContain('Verification Code (e.g. NQYJ-UVGV) or Full Token');
+      expect(html).toContain('Verify Code &amp; Check Balance');
+      expect(html).toContain('for="redeem-card-number-input"');
     });
 
     it('displays custom reward label when passed via props', () => {

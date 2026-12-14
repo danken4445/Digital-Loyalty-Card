@@ -3,7 +3,7 @@ import { getCustomerCardState } from '@/lib/auth/customer';
 import type { ApiResponse, IssuedRedeemToken } from '@/lib/contracts';
 import { verifySameOriginRequest } from '@/lib/security/csrf';
 import { checkPublicEndpointRateLimit, getClientIp } from '@/lib/security/ratelimit';
-import { issueRedeemToken } from '@/lib/security/redeemToken';
+import { issueCompactRedeemToken } from '@/lib/security/redeemShortCode';
 import {
   parseRedeemTokenBody,
   resolveTenantForRedeem,
@@ -119,7 +119,7 @@ export async function POST(
         );
       }
 
-      const issued = await issueRedeemToken(user.id, tenant.id, {
+      const issued = await issueCompactRedeemToken(user.id, tenant.id, {
         kind: 'milestone-reward',
         cycleIndex: cardState.milestoneReward.cycleIndex,
       });
@@ -150,7 +150,7 @@ export async function POST(
       );
     }
 
-    const issued = await issueRedeemToken(user.id, tenant.id, {
+    const issued = await issueCompactRedeemToken(user.id, tenant.id, {
       kind: 'free-coffee',
     });
 

@@ -844,7 +844,9 @@ export interface ChoosePlanResponse {
 
 export interface StaffRedeemRequest {
   action: 'preview' | 'confirm';
-  token: string;
+  token?: string;
+  cardNumber?: string;
+  rewardKind?: RedeemTokenKind;
 }
 
 export interface StaffRedeemPreviewData {
@@ -858,6 +860,9 @@ export interface StaffRedeemPreviewData {
   stampsRedeemed: number;
   canRedeem: boolean;
   expiresAtIso: string;
+  /** Present when looked up via Card Number fallback so staff can switch between eligible rewards. */
+  eligibleKinds?: RedeemTokenKind[];
+  viaCardNumber?: boolean;
 }
 
 export interface StaffRedeemConfirmData {

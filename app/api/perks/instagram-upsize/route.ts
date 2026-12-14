@@ -4,7 +4,7 @@ import { getCustomerCardState } from '@/lib/auth/customer';
 import type { ApiResponse, IssuedRedeemToken, RedeemTokenRequest } from '@/lib/contracts';
 import { verifySameOriginRequest } from '@/lib/security/csrf';
 import { checkPublicEndpointRateLimit, getClientIp } from '@/lib/security/ratelimit';
-import { issueRedeemToken } from '@/lib/security/redeemToken';
+import { issueCompactRedeemToken } from '@/lib/security/redeemShortCode';
 import { getVerifiedUser } from '@/lib/supabase/server';
 import { getTenantBySlug } from '@/lib/tenants/context';
 
@@ -154,7 +154,7 @@ export async function POST(
       );
     }
 
-    const issued = await issueRedeemToken(user.id, tenant.id, { kind: 'instagram-upsize' });
+    const issued = await issueCompactRedeemToken(user.id, tenant.id, { kind: 'instagram-upsize' });
 
     return NextResponse.json<ApiResponse<IssuedRedeemToken>>(
       {

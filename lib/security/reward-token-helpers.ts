@@ -14,10 +14,16 @@ const redeemTokenRequestSchema = z.object({
   kind: z.enum(REDEEM_TOKEN_KINDS).optional(),
 }) satisfies z.ZodType<RedeemTokenRequest>;
 
-const staffRedeemRequestSchema = z.object({
-  action: z.enum(['preview', 'confirm']),
-  token: z.string().trim().min(1).max(2048),
-});
+const staffRedeemRequestSchema = z
+  .object({
+    action: z.enum(['preview', 'confirm']),
+    token: z.string().trim().min(1).max(2048).optional(),
+    cardNumber: z.string().trim().min(4).max(64).optional(),
+    rewardKind: z.enum(REDEEM_TOKEN_KINDS).optional(),
+  })
+  .refine((data) => Boolean(data.token || data.cardNumber), {
+    message: 'Either a redemption code/token or cardNumber is required.',
+  });
 
 export type StaffRedeemRequest = z.infer<typeof staffRedeemRequestSchema>;
 

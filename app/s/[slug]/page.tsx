@@ -19,7 +19,7 @@ import {
   formatMemberSince,
   formatTimeZoneAbbreviation,
 } from '@/lib/rules/display';
-import { issueRedeemToken } from '@/lib/security/redeemToken';
+import { issueCompactRedeemToken } from '@/lib/security/redeemShortCode';
 import { getTenantSuspendedAt, isSuspendedRedeemExpired } from '@/lib/security/reward-token-helpers';
 import { getTenantBySlug } from '@/lib/tenants/context';
 import { AddCardPanel } from '@/components/card/AddCardPanel';
@@ -248,10 +248,10 @@ export default async function ShopPage({ params, searchParams }: ShopPageProps) 
 
   const [initialRedeemToken, initialMilestoneToken, memberStampToken] = await Promise.all([
     progress.isRewardReady && !isExpired
-      ? issueRedeemToken(cardState.customerId, tenant.id).catch(() => null)
+      ? issueCompactRedeemToken(cardState.customerId, tenant.id).catch(() => null)
       : Promise.resolve<IssuedRedeemToken | null>(null),
     cardState.milestoneReward?.isEligible && !isExpired
-      ? issueRedeemToken(cardState.customerId, tenant.id, {
+      ? issueCompactRedeemToken(cardState.customerId, tenant.id, {
           kind: 'milestone-reward',
           cycleIndex: cardState.milestoneReward.cycleIndex,
         }).catch(() => null)
