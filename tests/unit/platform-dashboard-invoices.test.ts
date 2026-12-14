@@ -65,7 +65,7 @@ describe('Platform Super Admin Dashboard & Invoice Generator Test Suite', () => 
     verifiedUserMock = null;
   });
 
-  it('overview_route_enforces_platform_admin_and_aal2', async () => {
+  it('overview_route_enforces_platform_admin', async () => {
     // 1. Unauthenticated
     const req1 = new Request('http://localhost:3000/api/platform/overview');
     const res1 = await overviewGet(req1);
@@ -83,20 +83,8 @@ describe('Platform Super Admin Dashboard & Invoice Generator Test Suite', () => 
     expect(body2.ok).toBe(false);
     expect(body2.error).toBe('forbidden');
 
-    // 3. Admin user without AAL2
+    // 3. Authenticated platform admin (no MFA required)
     verifiedUserMock = { id: 'admin-user-1', is_anonymous: false };
-    mockAdminClient.rpc.mockResolvedValueOnce({ data: true, error: null }); // is_platform_admin_user => true
-    mockServerClient.auth.mfa.getAuthenticatorAssuranceLevel.mockResolvedValueOnce({
-      data: { currentLevel: 'aal1' },
-      error: null,
-    });
-    const res3 = await overviewGet(req1);
-    expect(res3.status).toBe(403);
-    const body3 = await res3.json();
-    expect(body3.ok).toBe(false);
-    expect(body3.message).toContain('Multi-factor authentication (AAL2) required');
-
-    // 4. Fully authenticated AAL2 admin
     mockAdminClient.rpc.mockImplementation(async (fn: string) => {
       if (fn === 'is_platform_admin_user') return { data: true, error: null };
       if (fn === 'platform_get_dashboard_overview') {

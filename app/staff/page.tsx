@@ -3,7 +3,7 @@ import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { SetupChecklist } from '@/components/console/SetupChecklist';
 import { StaffPageShell } from '@/components/staff/StaffPageShell';
-import { enforceStaffPageAccess } from '@/lib/auth/staff';
+import { enforceStaffPageAccess, getStaffActivityWarningCount } from '@/lib/auth/staff';
 import { loadShopHomeData, type ShopHomeData } from '@/lib/console/setup-data';
 import { SETUP_SKIPPED_COOKIE } from '@/lib/console/setup-progress';
 import { ROUTES } from '@/lib/contracts';
@@ -37,7 +37,10 @@ function StatTile({ value, label }: { value: number; label: string }) {
 
 export default async function StaffHomePage() {
   const staff = await enforceStaffPageAccess(ROUTES.staff.root);
-  const tenant = await getTenantById(staff.tenantId).catch(() => null);
+  const [tenant, activityWarningCount] = await Promise.all([
+    getTenantById(staff.tenantId).catch(() => null),
+    getStaffActivityWarningCount(staff),
+  ]);
   const rewardLabel = tenant?.settings.rewardLabel || 'reward';
   const isOwner = staff.role === 'owner';
   const canManage = isOwner || staff.role === 'manager';
@@ -74,6 +77,7 @@ export default async function StaffHomePage() {
       currentPath={ROUTES.staff.root}
       title={`Hi, ${firstName}`}
       headerLabel="Home Header"
+      activityWarningCount={activityWarningCount}
       description={
         canManage
           ? "Here's how your shop is doing today."
@@ -123,7 +127,17 @@ export default async function StaffHomePage() {
               className="group flex min-h-20 items-center justify-between gap-4 rounded-2xl border border-plug-border bg-plug-surface px-5 py-4 transition-colors hover:bg-plug-elevated"
             >
               <div>
-                <h3 className="text-lg font-semibold text-white">Activity</h3>
+                <div className="flex items-center gap-2">
+                  <h3 className="text-lg font-semibold text-white">Activity</h3>
+                  {activityWarningCount > 0 && (
+                    <span
+                      data-testid="home-activity-warning-badge"
+                      className="inline-flex items-center rounded-full bg-amber-400 px-2 py-0.5 font-mono text-[11px] font-bold text-black"
+                    >
+                      {activityWarningCount} {activityWarningCount === 1 ? 'warning' : 'warnings'}
+                    </span>
+                  )}
+                </div>
                 <p className="text-sm text-plug-muted">Today&apos;s stamps, rewards and anything odd</p>
               </div>
               <Chevron />

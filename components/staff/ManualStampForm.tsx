@@ -6,6 +6,7 @@ import {
   type ApiResponse,
   type StaffManualStampRequest,
   type StaffManualStampResponse,
+  type StampResultCode,
 } from '@/lib/contracts';
 import { QrCameraScanner } from '@/components/staff/QrCameraScanner';
 
@@ -15,9 +16,13 @@ export const STAMP_QUICK_REASONS = [
   'Counter tag unreachable',
 ] as const;
 
+const FULL_UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const CARD_NUMBER_REGEX = /^(?:card\s*)?#?\s*([0-9a-f]{8})$/i;
+
 export type ScannedStampCodeResult =
   | { kind: 'member-token'; token: string }
   | { kind: 'customer-uuid'; customerId: string }
+  | { kind: 'card-number'; cardNumber: string }
   | { kind: 'reward-token' }
   | { kind: 'unknown' };
 
@@ -29,10 +34,31 @@ export function classifyScannedStampCode(raw: string): ScannedStampCodeResult {
   if (/^(tcp2|tcpig2)\./.test(trimmed)) {
     return { kind: 'reward-token' };
   }
-  if (/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(trimmed)) {
+  if (FULL_UUID_REGEX.test(trimmed)) {
     return { kind: 'customer-uuid', customerId: trimmed };
   }
+  const cardMatch = trimmed.match(CARD_NUMBER_REGEX);
+  if (cardMatch && cardMatch[1]) {
+    return { kind: 'card-number', cardNumber: cardMatch[1].toUpperCase() };
+  }
   return { kind: 'unknown' };
+}
+
+export function getManualStampOutcomeError(result: StampResultCode): string | null {
+  switch (result) {
+    case 'stamped':
+      return null;
+    case 'cooldown':
+      return 'Cooldown active: this customer was stamped recently. Please wait before issuing another stamp.';
+    case 'daily-limit':
+      return 'Daily limit reached: this customer has already collected the maximum stamps allowed today.';
+    case 'tenant-unavailable':
+      return 'This shop is currently paused and cannot issue stamps.';
+    case 'no-card':
+      return 'This customer does not have a card for this shop.';
+    default:
+      return `Stamp could not be recorded (${result}).`;
+  }
 }
 
 export function ManualStampForm() {
@@ -75,6 +101,13 @@ export function ManualStampForm() {
         setReason('Customer offline / no signal');
       }
       setInputMode('manual');
+    } else if (classification.kind === 'card-number') {
+      setCustomerId(classification.cardNumber);
+      setMemberToken(null);
+      if (!reason.trim()) {
+        setReason('Customer offline / no signal');
+      }
+      setInputMode('manual');
     } else if (classification.kind === 'reward-token') {
       setErrorMessage(
         'That looks like a Reward Redemption QR code. Switch to Redeem Reward to scan it.',
@@ -93,7 +126,7 @@ export function ManualStampForm() {
     const cleanReason = reason.trim();
 
     if (!memberToken && !cleanCustomerId) {
-      setErrorMessage('Please scan a member QR code or enter a customer UUID.');
+      setErrorMessage('Please scan a member QR code or enter a card number.');
       return;
     }
 
@@ -107,7 +140,9 @@ export function ManualStampForm() {
     try {
       const payload: StaffManualStampRequest = memberToken
         ? { memberToken, reason: cleanReason }
-        : { customerId: cleanCustomerId, reason: cleanReason };
+        : FULL_UUID_REGEX.test(cleanCustomerId)
+          ? { customerId: cleanCustomerId, reason: cleanReason }
+          : { cardNumber: cleanCustomerId, reason: cleanReason };
 
       const res = await fetch(ROUTES.api.staff.stamp, {
         method: 'POST',
@@ -120,6 +155,12 @@ export function ManualStampForm() {
       if (!res.ok || !body.ok) {
         const errorText = !body.ok ? body.message : 'Failed to issue manual stamp.';
         setErrorMessage(errorText);
+        return;
+      }
+
+      const outcomeError = getManualStampOutcomeError(body.data.result);
+      if (outcomeError) {
+        setErrorMessage(outcomeError);
         return;
       }
 
@@ -145,7 +186,7 @@ export function ManualStampForm() {
             <div>
               <h2 className="text-lg font-semibold text-white">Issue Manual Stamp</h2>
               <p className="mt-0.5 text-xs text-plug-muted">
-                Scan customer&apos;s Member QR code or enter their UUID.
+                Scan customer&apos;s Member QR code or enter their Card Number.
               </p>
             </div>
 
@@ -195,7 +236,7 @@ export function ManualStampForm() {
                     <path d="M16 12h.001" />
                     <path d="M7 16h10" />
                   </svg>
-                  Enter UUID
+                  Card Number
                 </button>
               </div>
             )}
@@ -242,7 +283,7 @@ export function ManualStampForm() {
                     htmlFor="manual-customer-id"
                     className="block text-sm font-medium text-neutral-200"
                   >
-                    Customer UUID
+                    Card Number
                   </label>
                   <input
                     id="manual-customer-id"
@@ -250,12 +291,12 @@ export function ManualStampForm() {
                     required={!memberToken}
                     value={customerId}
                     onChange={(e) => setCustomerId(e.target.value)}
-                    placeholder="e.g. 550e8400-e29b-41d4-a716-446655440000"
+                    placeholder="e.g. 550E8400 or #550E8400"
                     disabled={loading}
                     className="mt-1.5 w-full min-h-12 rounded-xl border border-plug-border bg-plug-black px-3 py-2 font-mono text-sm text-white placeholder-neutral-600 transition-colors focus-visible:border-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
                   />
                   <p className="mt-1 text-[11px] text-plug-muted">
-                    Copy the full UUID from the customer&apos;s digital card or support ticket.
+                    Enter the 8-character Card # shown on the customer&apos;s card (full UUID also accepted).
                   </p>
                 </div>
               )}

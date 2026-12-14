@@ -266,3 +266,58 @@ values
   ('tcp_tag_demo_cafe_bgc', 'BGC Counter Main NTAG215', true, '7c1f0000-0000-4000-8000-0000000000d2', '7c1f0000-0000-4000-8000-0000000000e1'),
   ('tcp_tag_demo_cafe_makati', 'Makati Counter NTAG215', true, '7c1f0000-0000-4000-8000-0000000000d2', '7c1f0000-0000-4000-8000-0000000000e2')
 on conflict (id) do nothing;
+
+-- 7. Platform Superadmin account for debugging & testing (/platform)
+insert into auth.users (
+  instance_id,
+  id,
+  aud,
+  role,
+  email,
+  encrypted_password,
+  email_confirmed_at,
+  raw_app_meta_data,
+  raw_user_meta_data,
+  created_at,
+  updated_at,
+  confirmation_token,
+  recovery_token
+) values (
+  '00000000-0000-0000-0000-000000000000',
+  '00000000-0000-0000-0000-0000000000a1',
+  'authenticated',
+  'authenticated',
+  'superadmin@odc.com',
+  extensions.crypt('Test123!', extensions.gen_salt('bf')),
+  now(),
+  '{"provider": "email", "providers": ["email"]}'::jsonb,
+  '{"display_name": "Platform Superadmin"}'::jsonb,
+  now(),
+  now(),
+  '',
+  ''
+) on conflict (id) do nothing;
+
+insert into auth.identities (
+  id,
+  user_id,
+  identity_data,
+  provider,
+  provider_id,
+  last_sign_in_at,
+  created_at,
+  updated_at
+) values (
+  '00000000-0000-0000-0000-0000000000a1',
+  '00000000-0000-0000-0000-0000000000a1',
+  jsonb_build_object('sub', '00000000-0000-0000-0000-0000000000a1', 'email', 'superadmin@odc.com'),
+  'email',
+  '00000000-0000-0000-0000-0000000000a1',
+  now(),
+  now(),
+  now()
+) on conflict do nothing;
+
+insert into public.platform_admins (user_id)
+values ('00000000-0000-0000-0000-0000000000a1')
+on conflict (user_id) do nothing;

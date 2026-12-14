@@ -874,6 +874,7 @@ export type StaffRedeemResponse = StaffRedeemPreviewData | StaffRedeemConfirmDat
 
 export interface StaffManualStampRequest {
   customerId?: string;
+  cardNumber?: string;
   memberToken?: string;
   reason: string;
 }

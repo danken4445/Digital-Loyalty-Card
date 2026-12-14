@@ -14,6 +14,7 @@ process.env.REDEEM_TOKEN_SECRET = TEST_SECRET;
 
 const mockRpc = vi.fn();
 const mockMaybeSingle = vi.fn();
+const mockServerLimit = vi.fn();
 
 vi.mock('@/lib/supabase/admin', () => ({
   createSupabaseAdminClient: vi.fn(() => ({
@@ -26,6 +27,9 @@ vi.mock('@/lib/supabase/server', () => ({
     from: vi.fn(() => ({
       select: vi.fn().mockReturnThis(),
       eq: vi.fn().mockReturnThis(),
+      gte: vi.fn().mockReturnThis(),
+      lte: vi.fn().mockReturnThis(),
+      limit: mockServerLimit,
       maybeSingle: mockMaybeSingle,
     })),
   })),
@@ -53,6 +57,7 @@ import {
   ManualStampForm,
   STAMP_QUICK_REASONS,
   classifyScannedStampCode,
+  getManualStampOutcomeError,
 } from '@/components/staff/ManualStampForm';
 
 (globalThis as any).React = React;
@@ -79,6 +84,7 @@ describe('POST /api/staff/stamp with memberToken', () => {
     });
     mockRpc.mockResolvedValue({ data: 'stamped', error: null });
     mockMaybeSingle.mockResolvedValue({ data: { available_stamps: 4 }, error: null });
+    mockServerLimit.mockResolvedValue({ data: [], error: null });
   });
 
   it('stamps card when a valid same-shop memberToken is scanned', async () => {
@@ -160,10 +166,69 @@ describe('POST /api/staff/stamp with memberToken', () => {
     });
     expect(mockRpc).not.toHaveBeenCalled();
   });
+
+  it('resolves 8-character Card Number (#22222222) to customer UUID and stamps', async () => {
+    mockServerLimit.mockResolvedValueOnce({ data: [{ customer_id: CUSTOMER_ID }], error: null });
+
+    const req = new Request('http://localhost:3000/api/staff/stamp', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', origin: 'http://localhost:3000' },
+      body: JSON.stringify({
+        cardNumber: 'Card #22222222',
+        reason: 'Customer offline / no signal',
+      }),
+    });
+
+    const res = await staffStampPost(req);
+    expect(res.status).toBe(200);
+    const body = await res.json();
+    expect(body.ok).toBe(true);
+    expect(body.data.customerId).toBe(CUSTOMER_ID);
+    expect(mockRpc).toHaveBeenCalledWith('stamp_card_manual', {
+      p_actor: '99999999-9999-4999-8999-999999999999',
+      p_tenant: TENANT_ONE_ID,
+      p_customer: CUSTOMER_ID,
+      p_reason: 'Customer offline / no signal',
+    });
+  });
+
+  it('returns 404 when no card matches Card Number and 409 on collision and 400 on invalid format', async () => {
+    mockServerLimit.mockResolvedValueOnce({ data: [], error: null });
+    const notFoundRes = await staffStampPost(
+      new Request('http://localhost:3000/api/staff/stamp', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', origin: 'http://localhost:3000' },
+        body: JSON.stringify({ cardNumber: '#DEADBEEF', reason: 'Offline stamp' }),
+      }),
+    );
+    expect(notFoundRes.status).toBe(404);
+
+    mockServerLimit.mockResolvedValueOnce({
+      data: [{ customer_id: CUSTOMER_ID }, { customer_id: '22222222-2222-4222-8222-222222222223' }],
+      error: null,
+    });
+    const conflictRes = await staffStampPost(
+      new Request('http://localhost:3000/api/staff/stamp', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', origin: 'http://localhost:3000' },
+        body: JSON.stringify({ cardNumber: '22222222', reason: 'Offline stamp' }),
+      }),
+    );
+    expect(conflictRes.status).toBe(409);
+
+    const invalidRes = await staffStampPost(
+      new Request('http://localhost:3000/api/staff/stamp', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', origin: 'http://localhost:3000' },
+        body: JSON.stringify({ cardNumber: 'ZZZZ1234', reason: 'Offline stamp' }),
+      }),
+    );
+    expect(invalidRes.status).toBe(400);
+  });
 });
 
 describe('ManualStampForm & classifyScannedStampCode', () => {
-  it('classifies tcpm1 member tokens, raw UUIDs, reward tokens, and unknown strings', () => {
+  it('classifies tcpm1 member tokens, raw UUIDs, card numbers, reward tokens, and unknown strings', () => {
     const dummyMemberToken = ['tcpm1', 'test_dummy_payload', 'test_dummy_signature'].join('.');
     expect(classifyScannedStampCode(`  ${dummyMemberToken}  `)).toEqual({
       kind: 'member-token',
@@ -172,6 +237,10 @@ describe('ManualStampForm & classifyScannedStampCode', () => {
     expect(classifyScannedStampCode('550e8400-e29b-41d4-a716-446655440000')).toEqual({
       kind: 'customer-uuid',
       customerId: '550e8400-e29b-41d4-a716-446655440000',
+    });
+    expect(classifyScannedStampCode('#550e8400')).toEqual({
+      kind: 'card-number',
+      cardNumber: '550E8400',
     });
     expect(classifyScannedStampCode('tcp2.payload.sig')).toEqual({
       kind: 'reward-token',
@@ -184,11 +253,19 @@ describe('ManualStampForm & classifyScannedStampCode', () => {
     });
   });
 
+  it('maps cooldown, daily-limit, tenant-unavailable, and no-card outcomes to clear error messages', () => {
+    expect(getManualStampOutcomeError('stamped')).toBeNull();
+    expect(getManualStampOutcomeError('cooldown')).toContain('Cooldown active');
+    expect(getManualStampOutcomeError('daily-limit')).toContain('Daily limit reached');
+    expect(getManualStampOutcomeError('tenant-unavailable')).toContain('paused');
+    expect(getManualStampOutcomeError('no-card')).toContain('does not have a card');
+  });
+
   it('warns_when_reward_qr_is_scanned_on_manual_stamp_form and renders quick-reason chips + SSR inputs', () => {
     const html = renderToStaticMarkup(React.createElement(ManualStampForm));
     expect(html).toContain('Issue Manual Stamp');
     expect(html).toContain('for="manual-customer-id"');
-    expect(html).toContain('Customer UUID');
+    expect(html).toContain('Card Number');
     expect(html).toContain('for="manual-stamp-reason"');
     for (const preset of STAMP_QUICK_REASONS) {
       expect(html).toContain(preset);

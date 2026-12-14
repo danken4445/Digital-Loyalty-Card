@@ -16,6 +16,7 @@
     "test:db": "supabase test db",
     "test:e2e": "playwright test",
     "qr:counter": "node scripts/generate-counter-qr.mjs",
+    "create-superadmin": "node scripts/create-superadmin.mjs",
     "db:types": "supabase gen types typescript --local > lib/supabase/database.types.ts",
     "build:cf": "opennextjs-cloudflare build",
     "preview:cf": "opennextjs-cloudflare build && opennextjs-cloudflare preview",

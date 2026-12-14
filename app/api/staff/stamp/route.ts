@@ -13,14 +13,22 @@ import { checkPublicEndpointRateLimit, getClientIp } from '@/lib/security/rateli
 import { createSupabaseAdminClient } from '@/lib/supabase/admin';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
 
+const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const SHORT_CARD_HEX_REGEX = /^[0-9a-f]{8}$/i;
+
+function normalizeCardNumberInput(raw: string): string {
+  return raw.trim().replace(/^(?:card\s*)?#?\s*/i, '').trim();
+}
+
 const manualStampSchema = z
   .object({
     customerId: z.string().uuid().optional(),
+    cardNumber: z.string().trim().min(4).max(64).optional(),
     memberToken: z.string().trim().min(10).max(1024).optional(),
     reason: z.string().trim().min(3).max(280),
   })
-  .refine((data) => Boolean(data.customerId || data.memberToken), {
-    message: 'Either customerId or memberToken is required.',
+  .refine((data) => Boolean(data.customerId || data.cardNumber || data.memberToken), {
+    message: 'Either cardNumber, customerId, or memberToken is required.',
   });
 
 export async function POST(
@@ -105,6 +113,8 @@ export async function POST(
     }
 
     const staff = auth.staff;
+    const supabase = await createSupabaseServerClient();
+    const admin = createSupabaseAdminClient();
     let resolvedCustomerId: string;
 
     if (parsed.data.memberToken) {
@@ -132,11 +142,68 @@ export async function POST(
       }
 
       resolvedCustomerId = verified.payload.customerId;
+    } else if (parsed.data.customerId) {
+      resolvedCustomerId = parsed.data.customerId;
     } else {
-      resolvedCustomerId = parsed.data.customerId!;
+      const normalized = normalizeCardNumberInput(parsed.data.cardNumber ?? '');
+      if (UUID_REGEX.test(normalized)) {
+        resolvedCustomerId = normalized.toLowerCase();
+      } else if (SHORT_CARD_HEX_REGEX.test(normalized)) {
+        const hex8 = normalized.toLowerCase();
+        const { data: matches, error: lookupError } = await supabase
+          .from('customer_cards')
+          .select('customer_id')
+          .eq('tenant_id', staff.tenantId)
+          .gte('customer_id', `${hex8}-0000-0000-0000-000000000000`)
+          .lte('customer_id', `${hex8}-ffff-ffff-ffff-ffffffffffff`)
+          .limit(2);
+
+        if (lookupError) {
+          return NextResponse.json<ApiResponse<StaffManualStampResponse>>(
+            {
+              ok: false,
+              error: 'internal_error',
+              message: 'Unable to look up card number.',
+            },
+            { status: 500 },
+          );
+        }
+
+        const rows = (matches ?? []) as Array<{ customer_id: string }>;
+        if (rows.length === 0) {
+          return NextResponse.json<ApiResponse<StaffManualStampResponse>>(
+            {
+              ok: false,
+              error: 'invalid_input',
+              message: `No ${staff.tenantName} card found matching #${hex8.toUpperCase()}.`,
+            },
+            { status: 404 },
+          );
+        }
+        if (rows.length > 1) {
+          return NextResponse.json<ApiResponse<StaffManualStampResponse>>(
+            {
+              ok: false,
+              error: 'invalid_input',
+              message:
+                'Multiple cards match this card number. Please scan the Member QR code or enter the full UUID.',
+            },
+            { status: 409 },
+          );
+        }
+        resolvedCustomerId = rows[0]!.customer_id;
+      } else {
+        return NextResponse.json<ApiResponse<StaffManualStampResponse>>(
+          {
+            ok: false,
+            error: 'invalid_input',
+            message: 'Enter a valid 8-character Card # (e.g. 550E8400) or full UUID.',
+          },
+          { status: 400 },
+        );
+      }
     }
 
-    const admin = createSupabaseAdminClient();
     const { data: stampResult, error: stampError } = await admin.rpc('stamp_card_manual', {
       p_actor: staff.userId,
       p_tenant: staff.tenantId,
@@ -190,7 +257,6 @@ export async function POST(
       );
     }
 
-    const supabase = await createSupabaseServerClient();
     const { data: bal } = await supabase
       .from('card_balances')
       .select('available_stamps')

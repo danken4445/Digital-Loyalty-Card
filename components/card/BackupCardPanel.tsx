@@ -186,6 +186,7 @@ export function BackupCardPanel({
   // 2. ANONYMOUS PASS BACKUP & RECOVERY VIEW
   return (
     <section
+      id="backup-card"
       aria-label="Card Backup and Recovery"
       className="mt-6 pt-5 border-t text-left"
       style={{ borderColor: 'var(--card-border, #27272A)' }}

@@ -9,6 +9,8 @@ export interface StaffPageShellProps {
   description: string;
   /** Accessible name for the page header region */
   headerLabel: string;
+  /** Active anomaly warning count displayed as a badge on the Activity nav tab */
+  activityWarningCount?: number;
   children: ReactNode;
 }
 
@@ -22,11 +24,12 @@ export function StaffPageShell({
   title,
   description,
   headerLabel,
+  activityWarningCount,
   children,
 }: StaffPageShellProps) {
   return (
     <div className="min-h-dvh bg-plug-black text-white">
-      <StaffNav staff={staff} currentPath={currentPath} />
+      <StaffNav staff={staff} currentPath={currentPath} activityWarningCount={activityWarningCount} />
 
       <main className="mx-auto max-w-5xl px-4 pb-16 pt-6 sm:px-6 sm:pt-10">
         <section aria-label={headerLabel} className="mb-8">

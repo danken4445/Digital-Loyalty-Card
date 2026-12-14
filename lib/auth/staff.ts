@@ -174,6 +174,18 @@ export async function enforceStaffPageAccess(
   const auth = await requireStaffSession();
   if (!auth.authorized) {
     if (auth.reason === 'forbidden') {
+      if (nextPath === ROUTES.staff.root) {
+        const user = await getVerifiedUser();
+        if (user && !user.is_anonymous) {
+          const adminClient = createSupabaseAdminClient();
+          const { data: isAdmin } = await adminClient.rpc('is_platform_admin_user', {
+            p_user: user.id,
+          });
+          if (isAdmin) {
+            redirect(ROUTES.platform.root);
+          }
+        }
+      }
       redirect(`${ROUTES.staff.login}?error=forbidden`);
     }
     redirect(`${ROUTES.staff.login}?next=${encodeURIComponent(nextPath)}`);
@@ -498,8 +510,9 @@ export function detectActivityAnomalies(
 }
 
 /**
- * Fetches the active shop's staff activity dashboard dataset (last 50 stamps, last 50 redemptions,
- * last 50 audit_log rows, and computed anomaly flags) after verifying staff authorization.
+ * Fetches the active shop's staff activity dashboard dataset (last 500 stamps and redemptions for
+ * filtering/pagination, last 50 audit_log rows, and computed anomaly flags over the recent 50-row
+ * window) after verifying staff authorization.
  * Reads go through the session client, so RLS and the explicit tenant filter both scope the rows.
  */
 export async function getStaffActivityDashboardData(options?: { staff?: StaffMembership }): Promise<StaffActivityDashboardData> {
@@ -513,13 +526,13 @@ export async function getStaffActivityDashboardData(options?: { staff?: StaffMem
       .select('id, customer_id, tag_id, source, staff_id, reason, created_at')
       .eq('tenant_id', staff.tenantId)
       .order('created_at', { ascending: false })
-      .limit(50),
+      .limit(500),
     supabase
       .from('redemptions')
       .select('id, customer_id, stamps_used, staff_id, created_at')
       .eq('tenant_id', staff.tenantId)
       .order('created_at', { ascending: false })
-      .limit(50),
+      .limit(500),
     supabase
       .from('audit_log')
       .select('id, actor, action, target, detail, created_at')
@@ -548,7 +561,12 @@ export async function getStaffActivityDashboardData(options?: { staff?: StaffMem
     auditLogs,
     tags,
     anomalies: detectActivityAnomalies(
-      { stamps, redemptions, auditLogs, tags },
+      {
+        stamps: stamps.slice(0, 50),
+        redemptions: redemptions.slice(0, 50),
+        auditLogs,
+        tags,
+      },
       {
         dailyCap: tenant.settings.dailyCap,
         timezone: tenant.settings.timezone,
@@ -556,6 +574,19 @@ export async function getStaffActivityDashboardData(options?: { staff?: StaffMem
       },
     ),
   };
+}
+
+/**
+ * Returns the active shop's current activity anomaly warning count, never throwing so nav shells
+ * degrade cleanly to 0 if the query fails.
+ */
+export async function getStaffActivityWarningCount(staff: StaffMembership): Promise<number> {
+  try {
+    const data = await getStaffActivityDashboardData({ staff });
+    return data.anomalies.length;
+  } catch {
+    return 0;
+  }
 }
 
 /**

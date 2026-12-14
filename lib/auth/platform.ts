@@ -7,19 +7,16 @@ import {
   type PlatformAuthResult,
 } from '@/lib/contracts';
 import { createSupabaseAdminClient } from '@/lib/supabase/admin';
-import { createSupabaseServerClient, getVerifiedUser } from '@/lib/supabase/server';
+import { getVerifiedUser } from '@/lib/supabase/server';
 
 /**
- * Authoritatively verifies whether the current request is authenticated as an active platform admin
- * with Multi-Factor Authentication (AAL2).
+ * Authoritatively verifies whether the current request is authenticated as an active platform admin.
  *
  * 1. Calls getVerifiedUser() (supabase.auth.getUser()) - never getSession().
  * 2. Rejects unauthenticated or anonymous sessions -> reason: 'unauthenticated'.
  * 3. Checks membership in public.platform_admins via the service RPC public.is_platform_admin_user(p_user)
  *    -> reason: 'forbidden' if not a platform admin.
- * 4. Checks MFA authenticator assurance level via supabase.auth.mfa.getAuthenticatorAssuranceLevel()
- *    -> reason: 'mfa-required' if currentLevel !== 'aal2'.
- * 5. Returns { authorized: true, admin: { userId, email } } when all gates pass.
+ * 4. Returns { authorized: true, admin: { userId, email } } when all gates pass.
  */
 export async function requirePlatformAdmin(): Promise<PlatformAuthResult> {
   const user = await getVerifiedUser();
@@ -39,16 +36,6 @@ export async function requirePlatformAdmin(): Promise<PlatformAuthResult> {
     return {
       authorized: false,
       reason: 'forbidden',
-    };
-  }
-
-  const supabase = await createSupabaseServerClient();
-  const { data: mfaData, error: mfaError } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
-
-  if (mfaError || mfaData?.currentLevel !== 'aal2') {
-    return {
-      authorized: false,
-      reason: 'mfa-required',
     };
   }
 

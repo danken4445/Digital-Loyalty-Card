@@ -159,50 +159,19 @@ describe('Phase 14 Task 5: Platform Admin Guard, Routes, and Pages', () => {
     );
   });
 
-  it('platform_guard_requires_aal2', async () => {
-    // Authenticated admin user
+  it('platform_guard_authorizes_admin_without_mfa', async () => {
+    // Authenticated admin user (no MFA / AAL2 required)
     verifiedUserMock = { id: 'admin-user-1', is_anonymous: false, email: 'admin@platform.local' };
     mockAdminClient.rpc.mockResolvedValue({ data: true, error: null });
 
-    // 1. Assurance level is aal1 (MFA required)
-    mockServerClient.auth.mfa.getAuthenticatorAssuranceLevel.mockResolvedValueOnce({
-      data: { currentLevel: 'aal1', nextLevel: 'aal2' },
-      error: null,
-    });
-
-    let auth = await requirePlatformAdmin();
-    expect(auth.authorized).toBe(false);
-    if (!auth.authorized) {
-      expect(auth.reason).toBe('mfa-required');
-    }
-
-    // enforcePlatformPageAccess redirects mfa-required to /platform/mfa
-    mockServerClient.auth.mfa.getAuthenticatorAssuranceLevel.mockResolvedValueOnce({
-      data: { currentLevel: 'aal1', nextLevel: 'aal2' },
-      error: null,
-    });
-    await expect(enforcePlatformPageAccess('/platform')).rejects.toThrow(
-      `NEXT_REDIRECT: ${ROUTES.platform.mfa}?next=%2Fplatform`,
-    );
-
-    // 2. Assurance level is aal2 (fully authorized)
-    mockServerClient.auth.mfa.getAuthenticatorAssuranceLevel.mockResolvedValueOnce({
-      data: { currentLevel: 'aal2', nextLevel: 'aal2' },
-      error: null,
-    });
-
-    auth = await requirePlatformAdmin();
+    const auth = await requirePlatformAdmin();
     expect(auth.authorized).toBe(true);
     if (auth.authorized) {
       expect(auth.admin.userId).toBe('admin-user-1');
       expect(auth.admin.email).toBe('admin@platform.local');
     }
 
-    // enforcePlatformPageAccess returns admin session
-    mockServerClient.auth.mfa.getAuthenticatorAssuranceLevel.mockResolvedValueOnce({
-      data: { currentLevel: 'aal2', nextLevel: 'aal2' },
-      error: null,
-    });
+    // enforcePlatformPageAccess returns admin session directly without redirecting to /platform/mfa
     const session = await enforcePlatformPageAccess('/platform');
     expect(session.userId).toBe('admin-user-1');
   });

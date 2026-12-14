@@ -20,6 +20,8 @@ export interface StaffNavProps {
   staff: StaffSession;
   /** Defaults to the browser path; pass explicitly when rendering outside the router (tests). */
   currentPath?: string;
+  /** Active anomaly warning count displayed as a badge on the Activity tab. */
+  activityWarningCount?: number;
 }
 
 export interface NavItem {
@@ -82,7 +84,7 @@ export function isNavItemActive(item: NavItem, path: string | null | undefined):
   return path === item.href || Boolean(item.alsoActiveOn?.includes(path));
 }
 
-export function StaffNav({ staff, currentPath }: StaffNavProps) {
+export function StaffNav({ staff, currentPath, activityWarningCount = 0 }: StaffNavProps) {
   const router = useRouter();
   const browserPath = usePathname();
   const path = currentPath ?? browserPath;
@@ -105,6 +107,7 @@ export function StaffNav({ staff, currentPath }: StaffNavProps) {
 
   function renderItem(item: NavItem) {
     const isActive = isNavItemActive(item, path);
+    const showActivityBadge = item.href === ROUTES.staff.activity && activityWarningCount > 0;
     return (
       <li key={item.href} className="shrink-0">
         <Link
@@ -116,7 +119,16 @@ export function StaffNav({ staff, currentPath }: StaffNavProps) {
               : 'text-plug-muted hover:bg-plug-elevated hover:text-white'
           }`}
         >
-          {item.name}
+          <span>{item.name}</span>
+          {showActivityBadge && (
+            <span
+              data-testid="activity-warning-badge"
+              aria-label={`${activityWarningCount} activity warning${activityWarningCount === 1 ? '' : 's'}`}
+              className="ml-1.5 inline-flex min-w-5 items-center justify-center rounded-full bg-amber-400 px-1.5 py-0.5 font-mono text-[10px] font-bold leading-none text-black"
+            >
+              {activityWarningCount > 99 ? '99+' : activityWarningCount}
+            </span>
+          )}
         </Link>
       </li>
     );

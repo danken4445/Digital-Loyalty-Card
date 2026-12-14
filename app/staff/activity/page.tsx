@@ -1,3 +1,4 @@
+import { ActivityTablesClient } from '@/components/staff/ActivityTablesClient';
 import { StaffPageShell } from '@/components/staff/StaffPageShell';
 import { enforceStaffPageAccess, getStaffActivityDashboardData } from '@/lib/auth/staff';
 import { SHOP_CONFIG } from '@/lib/config';
@@ -10,10 +11,10 @@ export default async function StaffActivityPage() {
   const activity = await getStaffActivityDashboardData();
   const timezone = (await getTenantById(staff.tenantId))?.settings.timezone ?? SHOP_CONFIG.timezone;
 
-  const tagLabelMap = new Map<string, string>();
+  const tagLabels: Record<string, string> = {};
   if (activity.tags) {
     for (const t of activity.tags) {
-      if (t.label) tagLabelMap.set(t.id, t.label);
+      if (t.label) tagLabels[t.id] = t.label;
     }
   }
 
@@ -24,6 +25,7 @@ export default async function StaffActivityPage() {
       title="Activity"
       headerLabel="Activity & Audit Header"
       description="Who got stamps and rewards today, plus anything that looks unusual. Times are in your shop's timezone."
+      activityWarningCount={activity.anomalies.length}
     >
       <div className="space-y-12">
         {/* Section 1: Anomaly Flags */}
@@ -73,137 +75,13 @@ export default async function StaffActivityPage() {
           )}
         </section>
 
-        {/* Section 2: Recent Stamps */}
-        <section aria-label="Recent Stamps" className="space-y-4">
-          <div className="flex items-center justify-between border-b border-plug-border pb-2">
-            <h2 className="text-xl font-semibold text-white">Latest stamps</h2>
-            <span className="text-sm text-plug-muted">Last 50</span>
-          </div>
-
-          {activity.stamps.length === 0 ? (
-            <div className="rounded-2xl border border-plug-border bg-plug-surface p-6 text-sm text-plug-muted">
-              No stamps yet. They appear here as soon as a customer taps your card.
-            </div>
-          ) : (
-            <div className="overflow-x-auto rounded-2xl border border-plug-border bg-plug-surface">
-              <table className="w-full text-left text-xs">
-                <thead className="border-b border-plug-border bg-plug-black text-xs font-medium text-plug-muted">
-                  <tr>
-                    <th className="px-4 py-3">Customer</th>
-                    <th className="px-4 py-3">How</th>
-                    <th className="px-4 py-3">Details</th>
-                    <th className="px-4 py-3">When</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-plug-border">
-                  {activity.stamps.map((stamp) => (
-                    <tr key={stamp.id} className="hover:bg-plug-elevated/60">
-                      <td className="px-4 py-3">
-                        <span className="font-mono font-bold text-white block">
-                          Card #{stamp.customer_id.slice(0, 8).toUpperCase()}
-                        </span>
-                        <span className="font-mono text-[10px] text-plug-muted block truncate max-w-[160px]">
-                          {stamp.customer_id}
-                        </span>
-                      </td>
-                      <td className="px-4 py-3">
-                        {stamp.source === 'nfc' ? (
-                          <span className="rounded-full bg-white px-2.5 py-0.5 text-xs font-semibold text-plug-black">
-                            NFC
-                          </span>
-                        ) : (
-                          <span className="rounded-full border border-plug-border px-2.5 py-0.5 text-xs font-semibold text-white">
-                            MANUAL
-                          </span>
-                        )}
-                      </td>
-                      <td className="px-4 py-3">
-                        {stamp.source === 'nfc' ? (
-                          <span className="font-mono text-neutral-300">
-                            {stamp.tag_id && tagLabelMap.get(stamp.tag_id) ? (
-                              <>
-                                <span className="font-bold text-white">{tagLabelMap.get(stamp.tag_id)}</span>{' '}
-                                <span className="text-plug-muted text-[10px]">({stamp.tag_id})</span>
-                              </>
-                            ) : (
-                              `Tag: ${stamp.tag_id || 'Unknown Tag'}`
-                            )}
-                          </span>
-                        ) : (
-                          <div>
-                            <span className="font-mono text-[11px] text-neutral-200">
-                              Reason: &ldquo;{stamp.reason || 'None'}&rdquo;
-                            </span>
-                            {stamp.staff_id && (
-                              <span className="font-mono text-[10px] text-plug-muted block">
-                                Staff: {stamp.staff_id.slice(0, 8).toUpperCase()}
-                              </span>
-                            )}
-                          </div>
-                        )}
-                      </td>
-                      <td className="px-4 py-3 font-mono text-[11px] text-plug-muted whitespace-nowrap">
-                        {formatDateTimeInZone(stamp.created_at, timezone)}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
-        </section>
-
-        {/* Section 3: Recent Redemptions */}
-        <section aria-label="Recent Redemptions" className="space-y-4">
-          <div className="flex items-center justify-between border-b border-plug-border pb-2">
-            <h2 className="text-xl font-semibold text-white">Latest rewards given</h2>
-            <span className="text-sm text-plug-muted">Last 50</span>
-          </div>
-
-          {activity.redemptions.length === 0 ? (
-            <div className="rounded-2xl border border-plug-border bg-plug-surface p-6 text-sm text-plug-muted">
-              No rewards given yet. When staff redeem a reward it shows up here.
-            </div>
-          ) : (
-            <div className="overflow-x-auto rounded-2xl border border-plug-border bg-plug-surface">
-              <table className="w-full text-left text-xs">
-                <thead className="border-b border-plug-border bg-plug-black text-xs font-medium text-plug-muted">
-                  <tr>
-                    <th className="px-4 py-3">Stamps used</th>
-                    <th className="px-4 py-3">Customer</th>
-                    <th className="px-4 py-3">Given by</th>
-                    <th className="px-4 py-3">When</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-plug-border">
-                  {activity.redemptions.map((redemption) => (
-                    <tr key={redemption.id} className="hover:bg-plug-elevated/60">
-                      <td className="px-4 py-3">
-                        <span className="rounded-full bg-white px-2.5 py-0.5 text-xs font-semibold text-plug-black">
-                          {redemption.stamps_used} STAMPS
-                        </span>
-                      </td>
-                      <td className="px-4 py-3">
-                        <span className="font-mono font-bold text-white block">
-                          Card #{redemption.customer_id.slice(0, 8).toUpperCase()}
-                        </span>
-                        <span className="font-mono text-[10px] text-plug-muted block truncate max-w-[160px]">
-                          {redemption.customer_id}
-                        </span>
-                      </td>
-                      <td className="px-4 py-3 font-mono text-neutral-300">
-                        {redemption.staff_id}
-                      </td>
-                      <td className="px-4 py-3 font-mono text-[11px] text-plug-muted whitespace-nowrap">
-                        {formatDateTimeInZone(redemption.created_at, timezone)}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
-        </section>
+        {/* Sections 2 & 3: Recent Stamps & Recent Redemptions (with filters & pagination) */}
+        <ActivityTablesClient
+          stamps={activity.stamps}
+          redemptions={activity.redemptions}
+          tagLabels={tagLabels}
+          timezone={timezone}
+        />
 
         {/* Section 4: Audit Log Viewer */}
         <section aria-label="Audit Log Viewer">

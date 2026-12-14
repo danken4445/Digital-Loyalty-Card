@@ -1811,7 +1811,7 @@ describe('Phase 5 Staff Area Unit & Authorization Test Suite', () => {
 
         expect(html).toContain('Issue Manual Stamp');
         expect(html).toContain('for="manual-customer-id"');
-        expect(html).toContain('Customer UUID');
+        expect(html).toContain('Card Number');
         expect(html).toContain('for="manual-stamp-reason"');
         expect(html).toContain('Reason for Manual Stamp (Required for Audit Log)');
         expect(html).toContain('Award Manual Stamp');

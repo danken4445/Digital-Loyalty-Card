@@ -179,7 +179,7 @@ export function WalletBackupModal({
   };
 
   return (
-    <div className="w-full mt-6">
+    <div id="wallet-backup" className="w-full mt-6">
       {/* Wallet Backup Prompt Card */}
       <div className="w-full rounded-2xl border border-plug-border bg-plug-elevated/70 p-4 sm:p-5 text-left flex flex-col gap-3">
         <div className="flex items-start justify-between gap-3">
