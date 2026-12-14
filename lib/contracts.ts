@@ -1095,6 +1095,7 @@ export const ROUTES = Object.freeze({
       tags: '/api/staff/tags',
       tenant: '/api/staff/tenant',
       billing: '/api/staff/billing',
+      clearActivityWarnings: '/api/staff/activity/clear',
     },
     platform: {
       overview: '/api/platform/overview',

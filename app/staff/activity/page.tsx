@@ -1,3 +1,4 @@
+import { ActivityAnomaliesSection } from '@/components/staff/ActivityAnomaliesSection';
 import { ActivityTablesClient } from '@/components/staff/ActivityTablesClient';
 import { StaffPageShell } from '@/components/staff/StaffPageShell';
 import { enforceStaffPageAccess, getStaffActivityDashboardData } from '@/lib/auth/staff';
@@ -28,52 +29,8 @@ export default async function StaffActivityPage() {
       activityWarningCount={activity.anomalies.length}
     >
       <div className="space-y-12">
-        {/* Section 1: Anomaly Flags */}
-        <section aria-label="Anomaly Flags" className="space-y-4">
-          <div className="flex items-center justify-between border-b border-plug-border pb-2">
-            <h2 className="text-xl font-semibold text-white">Anything unusual</h2>
-            <span className="text-sm text-plug-muted">
-              {activity.anomalies.length === 0 ? 'All clear' : `${activity.anomalies.length} to look at`}
-            </span>
-          </div>
-
-          {activity.anomalies.length === 0 ? (
-            <div className="rounded-2xl border border-plug-border bg-plug-surface p-6 text-sm text-plug-muted">
-              ✓ Nothing unusual. We watch for things like too many stamps in a short time and will flag them here.
-            </div>
-          ) : (
-            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-              {activity.anomalies.map((flag) => {
-                const isHigh = flag.severity === 'high';
-                return (
-                  <article
-                    key={flag.id}
-                    className={`rounded-2xl border p-5 ${isHigh
-                        ? 'border-red-500/60 bg-red-950/30 text-white'
-                        : 'border-yellow-500/50 bg-yellow-950/20 text-white'
-                      }`}
-                  >
-                    <div className="flex items-center justify-between gap-2">
-                      <span
-                        className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${isHigh ? 'bg-red-500 text-white' : 'bg-yellow-400 text-black'
-                          }`}
-                      >
-                        {flag.severity.toUpperCase()}
-                      </span>
-                      <span className="font-mono text-[11px] text-plug-muted">
-                        Target: {flag.targetId.slice(0, 16)}
-                      </span>
-                    </div>
-                    <h3 className="mt-3 text-base font-semibold">{flag.title}</h3>
-                    <p className="mt-1 text-xs leading-relaxed text-plug-muted">
-                      {flag.description}
-                    </p>
-                  </article>
-                );
-              })}
-            </div>
-          )}
-        </section>
+        {/* Section 1: Anomaly Flags (with Clear all button) */}
+        <ActivityAnomaliesSection initialAnomalies={activity.anomalies} />
 
         {/* Sections 2 & 3: Recent Stamps & Recent Redemptions (with filters & pagination) */}
         <ActivityTablesClient

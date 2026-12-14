@@ -1,16 +1,59 @@
 import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { describe, expect, it, vi } from 'vitest';
-import { ROUTES, TENANT_ONE_ID, TENANT_ONE_SLUG, type RedemptionRow, type StaffSession, type StampRow } from '@/lib/contracts';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import {
+  ROUTES,
+  TENANT_ONE_ID,
+  TENANT_ONE_SLUG,
+  type ActivityAnomalyFlag,
+  type RedemptionRow,
+  type StaffSession,
+  type StampRow,
+} from '@/lib/contracts';
+
+process.env.NEXT_PUBLIC_SITE_URL = 'http://localhost:3000';
+process.env.NEXT_PUBLIC_SUPABASE_URL = 'http://127.0.0.1:54321';
+process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY = 'test-anon-key';
+process.env.SUPABASE_SERVICE_ROLE_KEY = 'test-service-role-key';
+
+const mockRpc = vi.fn();
+const mockRequireStaffSession = vi.fn();
 
 vi.mock('server-only', () => ({}));
 vi.mock('next/navigation', () => ({
   useRouter: () => ({ push: vi.fn(), replace: vi.fn(), refresh: vi.fn() }),
   usePathname: () => ROUTES.staff.activity,
 }));
+vi.mock('@/lib/supabase/admin', () => ({
+  createSupabaseAdminClient: vi.fn(() => ({
+    rpc: mockRpc,
+  })),
+}));
+vi.mock('@/lib/security/ratelimit', () => ({
+  getClientIp: () => '127.0.0.1',
+  checkPublicEndpointRateLimit: vi.fn().mockResolvedValue({
+    allowed: true,
+    limit: 30,
+    remaining: 29,
+    resetMs: 60_000,
+  }),
+}));
+vi.mock('@/lib/auth/staff', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@/lib/auth/staff')>();
+  return {
+    ...actual,
+    requireStaffSession: (...args: unknown[]) => mockRequireStaffSession(...args),
+  };
+});
 
 (globalThis as any).React = React;
 
+import { POST as clearActivityWarningsPost } from '@/app/api/staff/activity/clear/route';
+import {
+  ACTIVITY_WARNINGS_CLEARED_ACTION,
+  filterActivityAfterClear,
+} from '@/lib/auth/staff';
+import { ActivityAnomaliesSection } from '@/components/staff/ActivityAnomaliesSection';
 import {
   ActivityTablesClient,
   filterRedemptions,
@@ -214,5 +257,115 @@ describe('Activity tables filters, pagination, and warning badges', () => {
       }),
     );
     expect(walletBackupHtml).toContain('id="wallet-backup"');
+  });
+});
+
+describe('Activity warnings clear button and endpoint', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mockRpc.mockResolvedValue({ data: 'audit-id-1', error: null });
+    mockRequireStaffSession.mockResolvedValue({
+      authorized: true,
+      staff: staffSession,
+    });
+  });
+
+  it('renders Clear all button when warnings exist and hides it when all clear', () => {
+    const sampleFlags: ActivityAnomalyFlag[] = [
+      {
+        id: 'tag-vol-1',
+        severity: 'high',
+        category: 'high-tag-volume',
+        title: 'High NFC Tag Volume / Rapid Taps',
+        description: 'Tag recorded 24 recent stamps.',
+        targetId: 'tcp_tag_b5grv1c0',
+      },
+    ];
+
+    const withFlagsHtml = renderToStaticMarkup(
+      React.createElement(ActivityAnomaliesSection, { initialAnomalies: sampleFlags }),
+    );
+    expect(withFlagsHtml).toContain('Clear all');
+    expect(withFlagsHtml).toContain('1 to look at');
+
+    const emptyHtml = renderToStaticMarkup(
+      React.createElement(ActivityAnomaliesSection, { initialAnomalies: [] }),
+    );
+    expect(emptyHtml).not.toContain('Clear all');
+    expect(emptyHtml).toContain('All clear');
+  });
+
+  it('filters out pre-clear stamps, redemptions, and audit logs while preserving post-clear items', () => {
+    const filtered = filterActivityAfterClear(
+      {
+        stamps: sampleStamps,
+        redemptions: sampleRedemptions,
+        auditLogs: [
+          {
+            id: 'a-old',
+            actor: null,
+            action: 'stamp_rejected_cooldown',
+            target: 'cust-1',
+            detail: null,
+            created_at: '2026-12-08T08:00:00.000Z',
+          },
+          {
+            id: 'a-new',
+            actor: null,
+            action: 'stamp_rejected_cooldown',
+            target: 'cust-1',
+            detail: null,
+            created_at: '2026-12-12T10:00:00.000Z',
+          },
+        ],
+      },
+      '2026-12-10T00:00:00.000Z',
+    );
+
+    expect(filtered.stamps.map((s) => s.id)).toEqual(['s-1']);
+    expect(filtered.redemptions.map((r) => r.id)).toEqual(['r-1']);
+    expect(filtered.auditLogs.map((a) => a.id)).toEqual(['a-new']);
+  });
+
+  it('POST /api/staff/activity/clear enforces CSRF and auth, and logs tenant-scoped clear event', async () => {
+    const crossOrigin = await clearActivityWarningsPost(
+      new Request('http://localhost:3000/api/staff/activity/clear', {
+        method: 'POST',
+        headers: { origin: 'https://evil.example' },
+      }),
+    );
+    expect(crossOrigin.status).toBe(403);
+
+    mockRequireStaffSession.mockResolvedValueOnce({
+      authorized: false,
+      reason: 'unauthenticated',
+    });
+    const unauth = await clearActivityWarningsPost(
+      new Request('http://localhost:3000/api/staff/activity/clear', {
+        method: 'POST',
+        headers: { origin: 'http://localhost:3000' },
+      }),
+    );
+    expect(unauth.status).toBe(401);
+
+    const okRes = await clearActivityWarningsPost(
+      new Request('http://localhost:3000/api/staff/activity/clear', {
+        method: 'POST',
+        headers: { origin: 'http://localhost:3000' },
+      }),
+    );
+    expect(okRes.status).toBe(200);
+    expect(okRes.headers.get('Cache-Control')).toContain('no-store');
+    const body = await okRes.json();
+    expect(body.ok).toBe(true);
+    expect(typeof body.data.clearedAt).toBe('string');
+    expect(mockRpc).toHaveBeenCalledWith(
+      'log_audit_event',
+      expect.objectContaining({
+        p_tenant: TENANT_ONE_ID,
+        p_actor: staffSession.userId,
+        p_action: ACTIVITY_WARNINGS_CLEARED_ACTION,
+      }),
+    );
   });
 });

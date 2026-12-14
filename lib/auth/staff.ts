@@ -509,17 +509,42 @@ export function detectActivityAnomalies(
   return anomalies;
 }
 
+export const ACTIVITY_WARNINGS_CLEARED_ACTION = 'activity_warnings_cleared' as const;
+
+export function filterActivityAfterClear(
+  input: {
+    stamps: StampRow[];
+    redemptions: RedemptionRow[];
+    auditLogs: AuditLogRow[];
+  },
+  clearedAtIso: string | null,
+): {
+  stamps: StampRow[];
+  redemptions: RedemptionRow[];
+  auditLogs: AuditLogRow[];
+} {
+  if (!clearedAtIso) return input;
+  const cutoffMs = Date.parse(clearedAtIso);
+  if (Number.isNaN(cutoffMs)) return input;
+
+  return {
+    stamps: input.stamps.filter((s) => Date.parse(s.created_at) > cutoffMs),
+    redemptions: input.redemptions.filter((r) => Date.parse(r.created_at) > cutoffMs),
+    auditLogs: input.auditLogs.filter((a) => Date.parse(a.created_at) > cutoffMs),
+  };
+}
+
 /**
  * Fetches the active shop's staff activity dashboard dataset (last 500 stamps and redemptions for
  * filtering/pagination, last 50 audit_log rows, and computed anomaly flags over the recent 50-row
- * window) after verifying staff authorization.
+ * window after the latest clear timestamp) after verifying staff authorization.
  * Reads go through the session client, so RLS and the explicit tenant filter both scope the rows.
  */
 export async function getStaffActivityDashboardData(options?: { staff?: StaffMembership }): Promise<StaffActivityDashboardData> {
   const staff = options?.staff ?? (await enforceStaffPageAccess(ROUTES.staff.activity));
   const supabase = await createSupabaseServerClient();
 
-  const [tenant, stampsRes, redemptionsRes, auditRes, tagsRes] = await Promise.all([
+  const [tenant, stampsRes, redemptionsRes, auditRes, clearedRes, tagsRes] = await Promise.all([
     getTenantById(staff.tenantId),
     supabase
       .from('stamps')
@@ -540,6 +565,14 @@ export async function getStaffActivityDashboardData(options?: { staff?: StaffMem
       .order('created_at', { ascending: false })
       .limit(50),
     supabase
+      .from('audit_log')
+      .select('created_at, action')
+      .eq('tenant_id', staff.tenantId)
+      .eq('action', ACTIVITY_WARNINGS_CLEARED_ACTION)
+      .order('created_at', { ascending: false })
+      .limit(1)
+      .maybeSingle(),
+    supabase
       .from('tags')
       .select('id, label, active, created_at, deactivated_at, last_tap_counter, hardware_uid')
       .eq('tenant_id', staff.tenantId)
@@ -555,6 +588,36 @@ export async function getStaffActivityDashboardData(options?: { staff?: StaffMem
   const auditLogs = (auditRes.data ?? []) as AuditLogRow[];
   const tags = (tagsRes.data ?? []) as TagRow[];
 
+  // Resolve latest clear timestamp from dedicated query or recent auditLogs (guarding against array mocks in unit tests)
+  let clearedAtIso: string | null = null;
+  const rawCleared = clearedRes.data as unknown;
+  if (
+    rawCleared &&
+    typeof rawCleared === 'object' &&
+    !Array.isArray(rawCleared) &&
+    'created_at' in rawCleared &&
+    typeof (rawCleared as { created_at?: unknown }).created_at === 'string' &&
+    (!('action' in rawCleared) ||
+      (rawCleared as { action?: unknown }).action === ACTIVITY_WARNINGS_CLEARED_ACTION)
+  ) {
+    clearedAtIso = (rawCleared as { created_at: string }).created_at;
+  }
+  const latestAuditClear = auditLogs.find((a) => a.action === ACTIVITY_WARNINGS_CLEARED_ACTION);
+  if (latestAuditClear) {
+    if (!clearedAtIso || Date.parse(latestAuditClear.created_at) > Date.parse(clearedAtIso)) {
+      clearedAtIso = latestAuditClear.created_at;
+    }
+  }
+
+  const anomalyInput = filterActivityAfterClear(
+    {
+      stamps: stamps.slice(0, 50),
+      redemptions: redemptions.slice(0, 50),
+      auditLogs,
+    },
+    clearedAtIso,
+  );
+
   return {
     stamps,
     redemptions,
@@ -562,9 +625,7 @@ export async function getStaffActivityDashboardData(options?: { staff?: StaffMem
     tags,
     anomalies: detectActivityAnomalies(
       {
-        stamps: stamps.slice(0, 50),
-        redemptions: redemptions.slice(0, 50),
-        auditLogs,
+        ...anomalyInput,
         tags,
       },
       {
