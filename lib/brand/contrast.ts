@@ -92,6 +92,22 @@ export interface DerivedCardPalette {
   pillSecondaryBorder: string;
   /** Secondary badge/button text color. */
   pillSecondaryFg: string;
+  /** Adaptive success/claimed banner background harmonized with `bg`. */
+  successBg: string;
+  /** Adaptive success/claimed banner border color. */
+  successBorder: string;
+  /** Adaptive success/claimed banner primary text color (>= 4.5:1 against `successBg`). */
+  successFg: string;
+  /** Adaptive success/claimed banner secondary/badge text color (>= 4.5:1 against `successBg`). */
+  successMutedFg: string;
+  /** Adaptive warning banner background harmonized with `bg`. */
+  warningBg: string;
+  /** Adaptive warning banner border color. */
+  warningBorder: string;
+  /** Adaptive warning banner primary text color (>= 4.5:1 against `warningBg`). */
+  warningFg: string;
+  /** Adaptive warning banner secondary/body text color (>= 4.5:1 against `warningBg`). */
+  warningMutedFg: string;
 }
 
 /**
@@ -467,6 +483,32 @@ export function deriveCardPalette(
   const rewardSlotBorder = ensureContrastColor(mixHexColors(bg, ink, 0.58), bg, 2.8);
   const rewardSlotFg = ink;
 
+  const successBg = mixHexColors(bg, '#10B981', isDark ? 0.14 : 0.12);
+  const successBorder = mixHexColors(bg, isDark ? '#34D399' : '#059669', isDark ? 0.34 : 0.34);
+  const successFg = ensureContrastColor(
+    isDark ? '#6EE7B7' : '#065F46',
+    successBg,
+    WCAG_AA_NORMAL_TEXT_RATIO,
+  );
+  const successMutedFg = ensureContrastColor(
+    isDark ? '#34D399' : '#047857',
+    successBg,
+    WCAG_AA_NORMAL_TEXT_RATIO,
+  );
+
+  const warningBg = mixHexColors(bg, '#F59E0B', isDark ? 0.14 : 0.12);
+  const warningBorder = mixHexColors(bg, isDark ? '#FBBF24' : '#D97706', 0.38);
+  const warningFg = ensureContrastColor(
+    isDark ? '#FDE68A' : '#78350F',
+    warningBg,
+    WCAG_AA_NORMAL_TEXT_RATIO,
+  );
+  const warningMutedFg = ensureContrastColor(
+    isDark ? '#FEF3C7' : '#92400E',
+    warningBg,
+    WCAG_AA_NORMAL_TEXT_RATIO,
+  );
+
   return {
     isDark,
     bg,
@@ -488,6 +530,14 @@ export function deriveCardPalette(
     pillSecondaryBg: surface,
     pillSecondaryBorder: border,
     pillSecondaryFg: mutedInk,
+    successBg,
+    successBorder,
+    successFg,
+    successMutedFg,
+    warningBg,
+    warningBorder,
+    warningFg,
+    warningMutedFg,
   };
 }
 
@@ -512,6 +562,14 @@ export function cardPaletteVars(palette: DerivedCardPalette): Record<string, str
     '--card-sec-bg': palette.pillSecondaryBg,
     '--card-sec-border': palette.pillSecondaryBorder,
     '--card-sec-fg': palette.pillSecondaryFg,
+    '--card-success-bg': palette.successBg,
+    '--card-success-border': palette.successBorder,
+    '--card-success-fg': palette.successFg,
+    '--card-success-muted': palette.successMutedFg,
+    '--card-warning-bg': palette.warningBg,
+    '--card-warning-border': palette.warningBorder,
+    '--card-warning-fg': palette.warningFg,
+    '--card-warning-muted': palette.warningMutedFg,
   };
 }
 

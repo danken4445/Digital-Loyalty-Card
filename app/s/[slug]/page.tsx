@@ -426,20 +426,29 @@ export default async function ShopPage({ params, searchParams }: ShopPageProps) 
           <div
             role="status"
             data-testid="unbacked-account-warning"
-            className="mt-4 rounded-2xl border border-amber-500/50 bg-amber-950/35 px-4 py-3 text-xs text-amber-100"
+            className="mt-4 rounded-2xl border px-4 py-3 text-xs"
+            style={{
+              backgroundColor: palette.warningBg,
+              borderColor: palette.warningBorder,
+              color: palette.warningMutedFg,
+            }}
           >
             <div className="flex items-start justify-between gap-3">
               <div className="space-y-0.5">
-                <p className="font-semibold text-amber-200">
+                <p className="font-semibold" style={{ color: palette.warningFg }}>
                   Card not backed up
                 </p>
-                <p className="leading-relaxed text-amber-100/90">
+                <p className="leading-relaxed" style={{ color: palette.warningMutedFg }}>
                   Your stamps are saved only on this browser. Link Google or Email so you don&apos;t lose them if you clear browser data or switch phones.
                 </p>
               </div>
               <a
                 href="#backup-card"
-                className="shrink-0 rounded-lg border border-amber-400/60 bg-amber-400/15 px-2.5 py-1.5 font-mono text-[10px] font-bold uppercase tracking-wider text-amber-200 transition-colors hover:bg-amber-400/25"
+                className="shrink-0 rounded-lg border px-2.5 py-1.5 font-mono text-[10px] font-bold uppercase tracking-wider transition-opacity hover:opacity-80"
+                style={{
+                  borderColor: palette.warningBorder,
+                  color: palette.warningFg,
+                }}
               >
                 Back up now
               </a>

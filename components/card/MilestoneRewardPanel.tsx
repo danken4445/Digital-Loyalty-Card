@@ -128,12 +128,20 @@ export function MilestoneRewardPanel({
     return (
       <aside
         aria-label="Milestone perk status"
-        className="w-full max-w-[390px] mt-3 rounded-2xl border border-emerald-500/30 bg-emerald-950/20 px-4 py-2.5 text-xs text-emerald-300 flex items-center justify-between"
+        className="w-full max-w-[390px] mt-3 rounded-2xl border px-4 py-2.5 text-xs flex items-center justify-between gap-3"
+        style={{
+          backgroundColor: 'var(--card-success-bg, #0B221B)',
+          borderColor: 'var(--card-success-border, #174B38)',
+          color: 'var(--card-success-fg, #6EE7B7)',
+        }}
       >
-        <span className="font-medium">
+        <span className="font-medium leading-snug">
           ✓ Milestone Reward ({label}) claimed for this card
         </span>
-        <span className="text-[11px] text-emerald-400/80 uppercase tracking-wider font-mono">
+        <span
+          className="shrink-0 text-[11px] uppercase tracking-wider font-mono font-semibold"
+          style={{ color: 'var(--card-success-muted, #34D399)' }}
+        >
           Slot {step}
         </span>
       </aside>
@@ -149,20 +157,42 @@ export function MilestoneRewardPanel({
   return (
     <aside
       aria-label="Milestone Reward Panel"
-      className="w-full max-w-[390px] mt-4 rounded-2xl border border-violet-500/40 bg-gradient-to-b from-violet-950/40 to-neutral-900/60 p-4 text-white shadow-lg backdrop-blur-sm"
+      className="w-full max-w-[390px] mt-4 rounded-2xl border p-4 shadow-sm"
+      style={{
+        backgroundColor: 'var(--card-surface, #141414)',
+        borderColor: 'var(--card-border, #262626)',
+        color: 'var(--card-body, #FFFFFF)',
+      }}
     >
-      <div className="flex items-center justify-between">
+      <div className="flex items-center justify-between gap-3">
         <div>
           <div className="flex items-center gap-2">
-            <span className="inline-block px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-violet-500/30 text-violet-300 border border-violet-500/40">
+            <span
+              className="inline-block px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider"
+              style={{
+                backgroundColor: 'var(--card-pill-bg, #FFFFFF)',
+                color: 'var(--card-pill-fg, #0A0A0A)',
+              }}
+            >
               Milestone Reward
             </span>
-            <span className="text-xs text-neutral-400">Stamp {step}</span>
+            <span
+              className="text-xs font-mono"
+              style={{ color: 'var(--card-muted, #A1A1AA)' }}
+            >
+              Stamp {step}
+            </span>
           </div>
-          <h3 className="font-display font-bold text-base mt-1 text-white">
+          <h3
+            className="font-display font-bold text-base mt-1.5"
+            style={{ color: 'var(--card-ink, #FFFFFF)' }}
+          >
             {label}
           </h3>
-          <p className="text-xs text-neutral-300 mt-0.5">
+          <p
+            className="text-xs mt-0.5"
+            style={{ color: 'var(--card-muted, #A1A1AA)' }}
+          >
             Free halfway perk • Keeps your stamps
           </p>
         </div>
@@ -172,7 +202,11 @@ export function MilestoneRewardPanel({
           onClick={handleToggle}
           disabled={isLoading}
           aria-expanded={isOpen}
-          className="px-3 py-2 rounded-xl text-xs font-semibold bg-violet-600 hover:bg-violet-500 active:scale-[0.98] text-white transition-transform shadow-md disabled:opacity-50"
+          className="shrink-0 px-3.5 py-2 rounded-xl text-xs font-semibold transition-opacity hover:opacity-90 active:scale-[0.98] shadow-sm disabled:opacity-50"
+          style={{
+            backgroundColor: 'var(--card-pill-bg, #FFFFFF)',
+            color: 'var(--card-pill-fg, #0A0A0A)',
+          }}
         >
           {isLoading
             ? 'Loading...'
@@ -183,14 +217,28 @@ export function MilestoneRewardPanel({
       </div>
 
       {errorMessage && (
-        <p className="mt-3 text-xs text-red-400 bg-red-950/30 p-2 rounded-lg border border-red-500/30">
+        <p
+          role="alert"
+          className="mt-3 text-xs p-2.5 rounded-lg border"
+          style={{
+            backgroundColor: 'var(--card-warning-bg, #2B1F0B)',
+            borderColor: 'var(--card-warning-border, #784F14)',
+            color: 'var(--card-warning-fg, #FDE68A)',
+          }}
+        >
           {errorMessage}
         </p>
       )}
 
       {isOpen && tokenData && (
-        <div className="mt-4 pt-4 border-t border-violet-500/20 flex flex-col items-center animate-fade-in">
-          <div className="p-3 bg-white rounded-2xl shadow-md border border-neutral-200">
+        <div
+          className="mt-4 pt-4 border-t flex flex-col items-center animate-fade-in"
+          style={{ borderColor: 'var(--card-border, #262626)' }}
+        >
+          <div
+            className="p-3 bg-white rounded-2xl shadow-md border"
+            style={{ borderColor: 'var(--card-border, #E4E4E7)' }}
+          >
             <div
               className="w-48 h-48 flex items-center justify-center"
               dangerouslySetInnerHTML={{ __html: tokenData.qrSvg }}
@@ -201,30 +249,47 @@ export function MilestoneRewardPanel({
             type="button"
             onClick={handleCopyCode}
             aria-label="Copy verification code"
-            className="mt-3 flex items-center gap-2 px-3 py-1.5 rounded-lg bg-neutral-800/80 hover:bg-neutral-700/80 border border-neutral-700 text-xs font-mono font-bold tracking-widest text-neutral-200"
+            className="mt-3 flex items-center gap-2 px-3 py-1.5 rounded-lg border text-xs font-mono font-bold tracking-widest transition-opacity hover:opacity-85"
+            style={{
+              backgroundColor: 'var(--card-elevated, #1F1F23)',
+              borderColor: 'var(--card-border, #3F3F46)',
+              color: 'var(--card-body, #FFFFFF)',
+            }}
           >
             <span>{tokenData.displayCode}</span>
-            <span className="text-[10px] text-neutral-400 font-sans">
+            <span
+              className="text-[10px] font-sans font-medium"
+              style={{ color: 'var(--card-muted, #A1A1AA)' }}
+            >
               {copied ? 'Copied!' : 'Copy'}
             </span>
           </button>
 
           <div className="mt-2 text-center">
             {isExpired ? (
-              <p className="text-xs text-yellow-400 font-medium">
+              <p
+                className="text-xs font-medium"
+                style={{ color: 'var(--card-warning-fg, #FDE68A)' }}
+              >
                 QR expired.{' '}
                 <button
                   type="button"
                   onClick={fetchMilestoneToken}
-                  className="underline hover:text-white"
+                  className="underline hover:opacity-80"
                 >
                   Refresh
                 </button>
               </p>
             ) : (
-              <p className="text-xs text-neutral-300">
+              <p
+                className="text-xs"
+                style={{ color: 'var(--card-muted, #A1A1AA)' }}
+              >
                 Expires in{' '}
-                <span className="font-mono font-bold text-violet-300">
+                <span
+                  className="font-mono font-bold"
+                  style={{ color: 'var(--card-ink, #FFFFFF)' }}
+                >
                   {formatCountdown(secondsLeft)}
                 </span>
               </p>

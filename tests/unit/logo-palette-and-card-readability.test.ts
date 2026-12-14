@@ -2,6 +2,7 @@ import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import {
+  cardPaletteVars,
   deriveCardPalette,
   getContrastRatio,
   resolveCardTheme,
@@ -12,6 +13,7 @@ import {
 } from '@/lib/brand/logoPalette';
 import { COLOUR_PRESETS, BrandSettingsForm } from '@/components/console/BrandSettingsForm';
 import { CustomerCardPreview } from '@/components/console/CustomerCardPreview';
+import { MilestoneRewardPanel } from '@/components/card/MilestoneRewardPanel';
 import { OnboardingCard } from '@/components/card/OnboardingCard';
 import { StampGrid } from '@/components/card/StampGrid';
 import { WalletCardStack } from '@/components/wallet/WalletCardStack';
@@ -303,5 +305,61 @@ describe('Light-Card Component Readability Rendering', () => {
     expect(formHtml).toContain('Logo Light');
     expect(formHtml).toContain('Logo Bold');
     expect(formHtml).toContain('Logo Accent');
+  });
+
+  it('derives WCAG AA-compliant success and warning status tokens for both light and dark CMS themes', () => {
+    const themes = [
+      { name: 'Cream Light', primaryColor: '#FBF6EE', accentColor: '#5A3A22' },
+      { name: 'Clean White', primaryColor: '#FFFFFF', accentColor: '#111111' },
+      { name: 'Pastel Blush', primaryColor: '#FCE7F3', accentColor: '#831843' },
+      { name: 'Plug Dark', primaryColor: '#0A0A0A', accentColor: '#FFFFFF' },
+      { name: 'Navy Dark', primaryColor: '#1B2A4A', accentColor: '#F5C242' },
+    ];
+
+    for (const brand of themes) {
+      const palette = deriveCardPalette(brand);
+      expect(getContrastRatio(palette.successFg, palette.successBg)).toBeGreaterThanOrEqual(4.5);
+      expect(getContrastRatio(palette.successMutedFg, palette.successBg)).toBeGreaterThanOrEqual(4.5);
+      expect(getContrastRatio(palette.warningFg, palette.warningBg)).toBeGreaterThanOrEqual(4.5);
+      expect(getContrastRatio(palette.warningMutedFg, palette.warningBg)).toBeGreaterThanOrEqual(4.5);
+
+      const vars = cardPaletteVars(palette);
+      expect(vars['--card-success-bg']).toBe(palette.successBg);
+      expect(vars['--card-success-fg']).toBe(palette.successFg);
+      expect(vars['--card-warning-bg']).toBe(palette.warningBg);
+      expect(vars['--card-warning-fg']).toBe(palette.warningFg);
+    }
+  });
+
+  it('renders MilestoneRewardPanel using adaptive CSS variables instead of dark-only emerald/violet classes', () => {
+    const claimedHtml = renderToStaticMarkup(
+      React.createElement(MilestoneRewardPanel, {
+        tenantSlug: 'isla-del-cafe',
+        step: 5,
+        label: '50% OFF',
+        isEligible: true,
+        isClaimed: true,
+      }),
+    );
+
+    expect(claimedHtml).toContain('--card-success-bg');
+    expect(claimedHtml).toContain('--card-success-fg');
+    expect(claimedHtml).toContain('--card-success-muted');
+    expect(claimedHtml).not.toContain('text-emerald-300');
+    expect(claimedHtml).not.toContain('bg-emerald-950');
+
+    const eligibleHtml = renderToStaticMarkup(
+      React.createElement(MilestoneRewardPanel, {
+        tenantSlug: 'isla-del-cafe',
+        step: 5,
+        label: '50% OFF',
+        isEligible: true,
+        isClaimed: false,
+      }),
+    );
+
+    expect(eligibleHtml).toContain('--card-surface');
+    expect(eligibleHtml).toContain('--card-pill-bg');
+    expect(eligibleHtml).not.toContain('from-violet-950');
   });
 });
