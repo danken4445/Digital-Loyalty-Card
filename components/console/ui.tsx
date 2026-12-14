@@ -4,6 +4,7 @@
  */
 import Link from 'next/link';
 import type { ReactNode } from 'react';
+import { NavLinkSpinner } from '@/components/ui/NavLinkSpinner';
 
 export function PageIntro({
   title,
@@ -168,7 +169,11 @@ export function SubTabs({
               active ? 'bg-white text-plug-black' : 'text-plug-muted hover:text-white'
             }`}
           >
-            {t.name}
+            <span>{t.name}</span>
+            <NavLinkSpinner
+              className={`ml-1.5 h-3.5 w-3.5 ${active ? 'text-plug-black' : 'text-white'}`}
+              label={`Loading ${t.name}`}
+            />
           </Link>
         );
       })}

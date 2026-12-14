@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { PageIntro } from '@/components/console/ui';
+import { NavLinkSpinner } from '@/components/ui/NavLinkSpinner';
 import { enforceConsolePageAccess } from '@/lib/console/guard';
 import { BILLING_VIEWER_ROLES, ROUTES } from '@/lib/contracts';
 
@@ -74,9 +75,15 @@ export default async function MoreSettingsPage({ params }: MorePageProps) {
                 <h2 className="text-base font-semibold text-white">{item.title}</h2>
                 <p className="text-sm text-plug-muted">{item.description}</p>
               </div>
-              <span className="text-plug-muted transition-transform group-hover:translate-x-0.5" aria-hidden="true">
-                →
-              </span>
+              <NavLinkSpinner
+                className="h-4 w-4 text-white"
+                fallback={
+                  <span className="text-plug-muted transition-transform group-hover:translate-x-0.5" aria-hidden="true">
+                    →
+                  </span>
+                }
+                label={`Loading ${item.title}`}
+              />
             </Link>
           </li>
         ))}

@@ -8,6 +8,7 @@ import { MIN_HEIGHT_PX } from '@/lib/brand/odyssey/brandTokens';
 import { colourwayForBackground } from '@/lib/brand/odyssey/contrast';
 import { ROUTES, type StaffRole, type StaffSession } from '@/lib/contracts';
 import { StaffTenantSwitcher } from '@/components/staff/StaffTenantSwitcher';
+import { NavLinkSpinner } from '@/components/ui/NavLinkSpinner';
 import { createSupabaseBrowserClient } from '@/lib/supabase/client';
 
 /**
@@ -129,6 +130,10 @@ export function StaffNav({ staff, currentPath, activityWarningCount = 0 }: Staff
               {activityWarningCount > 99 ? '99+' : activityWarningCount}
             </span>
           )}
+          <NavLinkSpinner
+            className={`ml-1.5 h-3.5 w-3.5 ${isActive ? 'text-plug-black' : 'text-white'}`}
+            label={`Loading ${item.name}`}
+          />
         </Link>
       </li>
     );
@@ -152,6 +157,7 @@ export function StaffNav({ staff, currentPath, activityWarningCount = 0 }: Staff
           <span className="truncate text-lg font-bold leading-none tracking-tight">
             {staff.tenantName}
           </span>
+          <NavLinkSpinner className="h-3.5 w-3.5 text-white" label="Loading Home" />
         </Link>
 
         <div className="flex shrink-0 items-center gap-2">

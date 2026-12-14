@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState, type ReactNode } from 'react';
 import { OdysseyLogo } from '@/components/brand/OdysseyLogo';
+import { NavLinkSpinner } from '@/components/ui/NavLinkSpinner';
 import { COLORS, MIN_HEIGHT_PX } from '@/lib/brand/odyssey/brandTokens';
 import { colourwayForBackground } from '@/lib/brand/odyssey/contrast';
 import { PLATFORM_CONFIG } from '@/lib/config';
@@ -174,7 +175,11 @@ export function PlatformShell({
                 }`}
               >
                 <span className={item.active ? 'text-odyssey-orange' : 'text-plug-muted'}>
-                  {item.icon}
+                  <NavLinkSpinner
+                    className="h-4 w-4 text-odyssey-orange"
+                    fallback={item.icon}
+                    label={`Loading ${item.name}`}
+                  />
                 </span>
                 <span>{item.name}</span>
               </Link>
@@ -249,17 +254,23 @@ export function PlatformShell({
                 href={backHref}
                 className="-ml-2 mb-4 inline-flex min-h-10 items-center gap-1.5 rounded-lg px-2 text-xs font-semibold uppercase tracking-wider text-plug-muted transition-colors hover:text-white"
               >
-                <svg
-                  className="h-3.5 w-3.5"
-                  viewBox="0 0 16 16"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                >
-                  <path d="M10 3 5 8l5 5" />
-                </svg>
+                <NavLinkSpinner
+                  className="h-3.5 w-3.5 text-white"
+                  label={`Loading ${backLabel}`}
+                  fallback={
+                    <svg
+                      className="h-3.5 w-3.5"
+                      viewBox="0 0 16 16"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    >
+                      <path d="M10 3 5 8l5 5" />
+                    </svg>
+                  }
+                />
                 {backLabel}
               </Link>
             )}

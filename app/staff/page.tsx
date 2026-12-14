@@ -3,6 +3,7 @@ import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { SetupChecklist } from '@/components/console/SetupChecklist';
 import { StaffPageShell } from '@/components/staff/StaffPageShell';
+import { NavLinkSpinner } from '@/components/ui/NavLinkSpinner';
 import { enforceStaffPageAccess, getStaffActivityWarningCount } from '@/lib/auth/staff';
 import { loadShopHomeData, type ShopHomeData } from '@/lib/console/setup-data';
 import { SETUP_SKIPPED_COOKIE } from '@/lib/console/setup-progress';
@@ -108,7 +109,11 @@ export default async function StaffHomePage() {
                 Scan the customer&apos;s QR code and give them their {rewardLabel.toLowerCase()}.
               </p>
             </div>
-            <Chevron className="h-8 w-8" />
+            <NavLinkSpinner
+              className="h-6 w-6 text-plug-black"
+              fallback={<Chevron className="h-8 w-8" />}
+              label="Loading Redeem Reward"
+            />
           </Link>
 
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -120,7 +125,11 @@ export default async function StaffHomePage() {
                 <h3 className="text-lg font-semibold text-white">Add a stamp by hand</h3>
                 <p className="text-sm text-plug-muted">When a phone won&apos;t read the tap card</p>
               </div>
-              <Chevron />
+              <NavLinkSpinner
+                className="h-5 w-5 text-white"
+                fallback={<Chevron />}
+                label="Loading Add a stamp by hand"
+              />
             </Link>
             <Link
               href={ROUTES.staff.activity}
@@ -140,7 +149,11 @@ export default async function StaffHomePage() {
                 </div>
                 <p className="text-sm text-plug-muted">Today&apos;s stamps, rewards and anything odd</p>
               </div>
-              <Chevron />
+              <NavLinkSpinner
+                className="h-5 w-5 text-white"
+                fallback={<Chevron />}
+                label="Loading Activity"
+              />
             </Link>
           </div>
         </section>
@@ -159,7 +172,11 @@ export default async function StaffHomePage() {
                       <h3 className="text-base font-semibold text-white">{link.title}</h3>
                       <p className="text-sm text-plug-muted">{link.description}</p>
                     </div>
-                    <Chevron />
+                    <NavLinkSpinner
+                      className="h-5 w-5 text-white"
+                      fallback={<Chevron />}
+                      label={`Loading ${link.title}`}
+                    />
                   </Link>
                 </li>
               ))}
